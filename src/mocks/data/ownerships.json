@@ -1,0 +1,20 @@
+[
+  {
+    "id": "own_001",
+    "unit_id": "unit_001",
+    "user_id": "usr_002",
+    "relationship_type": "OWNER",
+    "start_date": "2026-02-01",
+    "end_date": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "own_002",
+    "unit_id": "unit_002",
+    "user_id": "usr_002",
+    "relationship_type": "OWNER",
+    "start_date": "2026-02-01",
+    "end_date": null,
+    "status": "ACTIVE"
+  }
+]

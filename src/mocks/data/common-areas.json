@@ -1,0 +1,101 @@
+[
+  {
+    "id": "area_001",
+    "name": "Salón Social",
+    "description": "Espacio amplio para eventos con capacidad para 50 personas, equipado con cocina y sistema de sonido.",
+    "capacity": 50,
+    "rental_cost": 0,
+    "deposit_required": 200000,
+    "requires_deposit": true,
+    "cleanup_time_minutes": 120,
+    "max_reservations_per_unit_monthly": 2,
+    "max_reservations_per_unit_daily": 1,
+    "max_reservations_per_unit_weekly": 2,
+    "max_consecutive_hours": 8,
+    "approval_mode": "MANUAL",
+    "concurrent_mode": "EXCLUSIVE",
+    "custom_fields": [
+      {
+        "key": "event_type",
+        "label": "Tipo de evento",
+        "type": "select",
+        "options": ["Cumpleaños", "Reunión", "Matrimonio", "Otro"],
+        "required": true
+      }
+    ],
+    "operating_hours": {
+      "monday": { "open": "08:00", "close": "22:00" },
+      "tuesday": { "open": "08:00", "close": "22:00" },
+      "wednesday": { "open": "08:00", "close": "22:00" },
+      "thursday": { "open": "08:00", "close": "22:00" },
+      "friday": { "open": "08:00", "close": "23:00" },
+      "saturday": { "open": "09:00", "close": "23:00" },
+      "sunday": "CLOSED"
+    },
+    "status": "ACTIVE",
+    "created_at": "2026-01-12T10:00:00Z"
+  },
+  {
+    "id": "area_002",
+    "name": "BBQ / Zona de Parrilla",
+    "description": "Zona exterior con parrillas y mesas para reuniones al aire libre.",
+    "capacity": 20,
+    "rental_cost": 0,
+    "deposit_required": 100000,
+    "requires_deposit": true,
+    "cleanup_time_minutes": 60,
+    "max_reservations_per_unit_monthly": 4,
+    "max_reservations_per_unit_daily": 1,
+    "max_reservations_per_unit_weekly": 2,
+    "max_consecutive_hours": 6,
+    "approval_mode": "MANUAL",
+    "concurrent_mode": "EXCLUSIVE",
+    "custom_fields": [],
+    "operating_hours": {
+      "monday": "CLOSED",
+      "tuesday": "CLOSED",
+      "wednesday": { "open": "10:00", "close": "20:00" },
+      "thursday": { "open": "10:00", "close": "20:00" },
+      "friday": { "open": "10:00", "close": "22:00" },
+      "saturday": { "open": "09:00", "close": "22:00" },
+      "sunday": { "open": "09:00", "close": "20:00" }
+    },
+    "status": "ACTIVE",
+    "created_at": "2026-01-12T10:00:00Z"
+  },
+  {
+    "id": "area_003",
+    "name": "Gimnasio",
+    "description": "Gimnasio equipado con máquinas cardiovasculares y zona de pesas.",
+    "capacity": 10,
+    "rental_cost": 0,
+    "deposit_required": 0,
+    "requires_deposit": false,
+    "cleanup_time_minutes": 0,
+    "max_reservations_per_unit_monthly": 30,
+    "max_reservations_per_unit_daily": 1,
+    "max_reservations_per_unit_weekly": 7,
+    "max_consecutive_hours": 2,
+    "approval_mode": "AUTO",
+    "concurrent_mode": "SHARED_CAPPED",
+    "custom_fields": [
+      {
+        "key": "locker_number",
+        "label": "Número de casillero",
+        "type": "number",
+        "required": false
+      }
+    ],
+    "operating_hours": {
+      "monday": { "open": "05:00", "close": "22:00" },
+      "tuesday": { "open": "05:00", "close": "22:00" },
+      "wednesday": { "open": "05:00", "close": "22:00" },
+      "thursday": { "open": "05:00", "close": "22:00" },
+      "friday": { "open": "05:00", "close": "22:00" },
+      "saturday": { "open": "07:00", "close": "20:00" },
+      "sunday": { "open": "07:00", "close": "18:00" }
+    },
+    "status": "ACTIVE",
+    "created_at": "2026-01-12T10:00:00Z"
+  }
+]

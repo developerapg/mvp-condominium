@@ -1,0 +1,33 @@
+[
+  {
+    "id": "res_001",
+    "area_id": "area_001",
+    "unit_id": "unit_001",
+    "user_id": "usr_002",
+    "requested_at": "2026-03-15T14:23:45Z",
+    "start_datetime": "2026-03-20T18:00:00Z",
+    "end_datetime": "2026-03-20T22:00:00Z",
+    "status": "COMPLETED",
+    "attendees": 1,
+    "custom_field_values": {
+      "event_type": "Cumpleaños"
+    },
+    "deposit_receipt_url": "mock://receipt_001",
+    "deposit_receipt_uploaded_at": "2026-03-15T14:30:12Z",
+    "deposit_status": "RETURNED",
+    "approved_by": "usr_001",
+    "approved_at": "2026-03-15T15:00:00Z"
+  },
+  {
+    "id": "res_002",
+    "area_id": "area_002",
+    "unit_id": "unit_001",
+    "user_id": "usr_002",
+    "requested_at": "2026-04-20T10:00:00Z",
+    "start_datetime": "2026-05-10T12:00:00Z",
+    "end_datetime": "2026-05-10T18:00:00Z",
+    "status": "PENDING_DEPOSIT",
+    "attendees": 1,
+    "deposit_status": "PENDING"
+  }
+]

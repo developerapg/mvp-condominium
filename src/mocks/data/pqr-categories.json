@@ -1,0 +1,30 @@
+[
+  {
+    "id": "cat_001",
+    "type": "EMERGENCY",
+    "name": "Emergencia - Fuga de agua o gas",
+    "sla_hours": 2,
+    "priority": "CRITICAL"
+  },
+  {
+    "id": "cat_002",
+    "type": "COMPLAINT_URGENT",
+    "name": "Queja - Ruido nocturno",
+    "sla_hours": 24,
+    "priority": "HIGH"
+  },
+  {
+    "id": "cat_003",
+    "type": "REQUEST",
+    "name": "Petición - Solicitud de documentos",
+    "sla_hours": 120,
+    "priority": "MEDIUM"
+  },
+  {
+    "id": "cat_004",
+    "type": "SUGGESTION",
+    "name": "Sugerencia - Mejora de instalaciones",
+    "sla_hours": 240,
+    "priority": "LOW"
+  }
+]

@@ -1,0 +1,10 @@
+[
+  {
+    "id": "survey_001",
+    "ticket_id": "PQR-2024-002",
+    "user_id": "usr_002",
+    "rating": 5,
+    "comment": "Excelente atención, el problema se resolvió rápidamente.",
+    "created_at": "2024-03-12T09:05:00Z"
+  }
+]

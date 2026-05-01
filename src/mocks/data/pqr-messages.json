@@ -1,0 +1,147 @@
+[
+  {
+    "id": "msg_001",
+    "ticket_id": "pqr_001",
+    "sender_id": "SYSTEM",
+    "sender_role": "SYSTEM",
+    "message_type": "SYSTEM_EVENT",
+    "content": "Ticket radicado con prioridad CRITICAL. SLA: 2 horas.",
+    "created_at": "2026-04-27T18:15:00Z"
+  },
+  {
+    "id": "msg_002",
+    "ticket_id": "pqr_001",
+    "sender_id": "usr_002",
+    "sender_role": "OWNER",
+    "message_type": "USER_MESSAGE",
+    "content": "Adjunto foto de la filtración. El agua está goteando del techo del baño.",
+    "created_at": "2026-04-27T18:15:45Z"
+  },
+  {
+    "id": "msg_003",
+    "ticket_id": "pqr_001",
+    "sender_id": "usr_001",
+    "sender_role": "ADMIN",
+    "message_type": "USER_MESSAGE",
+    "content": "Recibido. Ya contacté al plomero, estará en el conjunto en aproximadamente 1 hora.",
+    "created_at": "2026-04-27T18:25:00Z",
+    "read_at": "2026-04-27T18:30:00Z"
+  },
+  {
+    "id": "msg_004",
+    "ticket_id": "pqr_002",
+    "sender_id": "SYSTEM",
+    "sender_role": "SYSTEM",
+    "message_type": "SYSTEM_EVENT",
+    "content": "Ticket radicado con prioridad HIGH. SLA: 24 horas.",
+    "created_at": "2026-04-20T22:30:00Z"
+  },
+  {
+    "id": "msg_005",
+    "ticket_id": "pqr_002",
+    "sender_id": "usr_001",
+    "sender_role": "ADMIN",
+    "message_type": "USER_MESSAGE",
+    "content": "He revisado el caso. Requiero que sancione al propietario del apto 102. Propongo corte de servicios por 48h.",
+    "created_at": "2026-04-21T10:30:00Z"
+  },
+  {
+    "id": "msg_006",
+    "ticket_id": "pqr_002",
+    "sender_id": "usr_002",
+    "sender_role": "OWNER",
+    "message_type": "USER_MESSAGE",
+    "content": "No estoy de acuerdo con eso. Prefiero una advertencia primero.",
+    "created_at": "2026-04-21T15:00:00Z"
+  },
+  {
+    "id": "msg_007",
+    "ticket_id": "pqr_003",
+    "sender_id": "SYSTEM",
+    "sender_role": "SYSTEM",
+    "message_type": "SYSTEM_EVENT",
+    "content": "Ticket radicado con prioridad MEDIUM. SLA: 120 horas.",
+    "created_at": "2026-04-15T11:00:00Z"
+  },
+  {
+    "id": "msg_008",
+    "ticket_id": "pqr_003",
+    "sender_id": "usr_001",
+    "sender_role": "ADMIN",
+    "message_type": "USER_MESSAGE",
+    "content": "Adjunto el certificado de paz y salvo solicitado.",
+    "created_at": "2026-04-18T14:00:00Z"
+  },
+  {
+    "id": "msg_009",
+    "ticket_id": "pqr_003",
+    "sender_id": "usr_003",
+    "sender_role": "OWNER",
+    "message_type": "USER_MESSAGE",
+    "content": "Perfecto, muchas gracias. Exactamente lo que necesitaba.",
+    "created_at": "2026-04-18T14:20:00Z"
+  },
+  {
+    "id": "msg_010",
+    "ticket_id": "pqr_003",
+    "sender_id": "SYSTEM",
+    "sender_role": "SYSTEM",
+    "message_type": "SYSTEM_EVENT",
+    "content": "Ticket cerrado. Solución aceptada por el propietario.",
+    "created_at": "2026-04-18T14:30:00Z"
+  },
+  {
+    "id": "msg_011",
+    "ticket_id": "pqr_005",
+    "sender_id": "SYSTEM",
+    "sender_role": "SYSTEM",
+    "message_type": "SYSTEM_EVENT",
+    "content": "Ticket radicado con prioridad CRITICAL. SLA: 2 horas.",
+    "created_at": "2026-04-10T09:00:00Z"
+  },
+  {
+    "id": "msg_012",
+    "ticket_id": "pqr_005",
+    "sender_id": "usr_001",
+    "sender_role": "ADMIN",
+    "message_type": "USER_MESSAGE",
+    "content": "Propongo revisión urgente con técnico especializado.",
+    "created_at": "2026-04-10T10:00:00Z"
+  },
+  {
+    "id": "msg_013",
+    "ticket_id": "pqr_005",
+    "sender_id": "usr_003",
+    "sender_role": "OWNER",
+    "message_type": "USER_MESSAGE",
+    "content": "Prefiero que lo resuelva otra compañía certificada.",
+    "created_at": "2026-04-10T11:30:00Z"
+  },
+  {
+    "id": "msg_014",
+    "ticket_id": "pqr_005",
+    "sender_id": "usr_001",
+    "sender_role": "ADMIN",
+    "message_type": "USER_MESSAGE",
+    "content": "Contratamos otra empresa. Segundo intento.",
+    "created_at": "2026-04-11T08:00:00Z"
+  },
+  {
+    "id": "msg_015",
+    "ticket_id": "pqr_005",
+    "sender_id": "usr_003",
+    "sender_role": "OWNER",
+    "message_type": "USER_MESSAGE",
+    "content": "Aun no me convence. Quiero una tercera opción.",
+    "created_at": "2026-04-11T14:00:00Z"
+  },
+  {
+    "id": "msg_016",
+    "ticket_id": "pqr_005",
+    "sender_id": "SYSTEM",
+    "sender_role": "SYSTEM",
+    "message_type": "SYSTEM_EVENT",
+    "content": "Ticket cerrado a la fuerza tras 3 rechazos consecutivos del propietario.",
+    "created_at": "2026-04-12T16:00:00Z"
+  }
+]
