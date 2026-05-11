@@ -1,6 +1,6 @@
 [
   {
-    "id": "usr_001",
+    "id": "usr-adm01",
     "email": "admin@condominio.com",
     "name": "María González",
     "role": "ADMIN",
@@ -8,18 +8,67 @@
     "password_plain": "admin123",
     "phone": "3001234567",
     "document_number": "52000001",
-    "created_at": "2026-01-15T10:00:00Z"
+    "created_at": "2025-08-15T10:00:00Z"
   },
   {
-    "id": "usr_002",
+    "id": "usr-own01",
     "email": "juan.perez@email.com",
     "name": "Juan Pérez",
     "role": "OWNER",
     "status": "ACTIVE",
     "password_plain": "owner123",
     "phone": "3109876543",
-    "document_number": "80000002",
+    "document_number": "80000101",
     "self_declared_type": "OWNER",
-    "created_at": "2026-02-01T14:30:00Z"
+    "created_at": "2025-09-05T14:30:00Z"
+  },
+  {
+    "id": "usr-own02",
+    "email": "laura.martinez@email.com",
+    "name": "Laura Martínez",
+    "role": "OWNER",
+    "status": "ACTIVE",
+    "password_plain": "owner123",
+    "phone": "3205551234",
+    "document_number": "43000202",
+    "self_declared_type": "OWNER",
+    "created_at": "2025-09-10T11:00:00Z"
+  },
+  {
+    "id": "usr-own03",
+    "email": "carlos.ruiz@email.com",
+    "name": "Carlos Ruiz",
+    "role": "OWNER",
+    "status": "ACTIVE",
+    "password_plain": "owner123",
+    "phone": "3154449876",
+    "document_number": "79000303",
+    "self_declared_type": "TENANT",
+    "created_at": "2025-10-02T09:15:00Z"
+  },
+  {
+    "id": "usr-own04",
+    "email": "ana.torres@email.com",
+    "name": "Ana Torres",
+    "role": "OWNER",
+    "status": "ACTIVE",
+    "password_plain": "owner123",
+    "phone": "3012223344",
+    "document_number": "51000404",
+    "self_declared_type": "RESIDENT",
+    "created_at": "2025-10-20T16:45:00Z"
+  },
+  {
+    "id": "usr-own05",
+    "email": "roberto.silva@email.com",
+    "name": "Roberto Silva",
+    "role": "OWNER",
+    "status": "PENDING",
+    "password_plain": "owner123",
+    "phone": "3187776655",
+    "document_number": "91000505",
+    "self_declared_type": "OWNER",
+    "reason": "Compré el apartamento 302 en diciembre 2025",
+    "created_at": "2026-04-10T08:20:00Z"
   }
 ]

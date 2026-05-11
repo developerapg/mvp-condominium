@@ -1,8 +1,14 @@
 [
   {
-    "id": "bld_001",
-    "name": "Torre 1",
+    "id": "bld-T1",
+    "name": "Torre Residencial 1",
     "type": "TOWER",
-    "created_at": "2026-01-10T08:00:00Z"
+    "created_at": "2025-08-15T08:00:00Z"
+  },
+  {
+    "id": "bld-B1",
+    "name": "Bloque A",
+    "type": "BLOCK",
+    "created_at": "2025-08-15T08:30:00Z"
   }
 ]

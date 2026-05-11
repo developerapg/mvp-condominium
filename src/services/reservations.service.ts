@@ -189,11 +189,25 @@ export async function validateReservationConstraints(
   endDatetime: string,
   attendees: number,
 ): Promise<ReservationConstraintError | null> {
-  const { reservations } = db.snapshot()
+  const { reservations, area_blocks } = db.snapshot()
   const startDate = new Date(startDatetime)
   const endDate = new Date(endDatetime)
   const startTime = startDate.getTime()
   const endTime = endDate.getTime()
+
+  // 0. Solapamiento con AreaBlock (R-05)
+  const blockConflict = area_blocks.some((b) => {
+    if (b.area_id !== area.id) return false
+    const bStart = new Date(b.start_datetime).getTime()
+    const bEnd = new Date(b.end_datetime).getTime()
+    return startTime < bEnd && endTime > bStart
+  })
+  if (blockConflict) {
+    return {
+      type: 'conflict',
+      message: 'El horario seleccionado está bloqueado por mantenimiento.',
+    }
+  }
 
   // 1. Capacidad en modo SHARED_CAPPED
   if (area.concurrent_mode === 'SHARED_CAPPED') {

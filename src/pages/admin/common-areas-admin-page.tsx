@@ -8,6 +8,8 @@ import {
 } from '@/services/reservations.service'
 import { useAuthStore } from '@/stores/auth-store'
 import Modal from '@/components/ui/modal'
+import Drawer from '@/components/ui/drawer'
+import FabButton from '@/components/ui/fab-button'
 
 export default function CommonAreasAdminPage() {
   const adminId = useAuthStore((s) => s.userId)!
@@ -36,7 +38,7 @@ export default function CommonAreasAdminPage() {
   // Rules modal
   const [showRulesModal, setShowRulesModal] = useState(false)
 
-  // Configuration panel (inline, not modal)
+  // Configuration drawer
   const [configTarget, setConfigTarget] = useState<CommonArea | null>(null)
   const [configCapacity, setConfigCapacity] = useState(0)
   const [configRequiresDeposit, setConfigRequiresDeposit] = useState(false)
@@ -238,374 +240,318 @@ export default function CommonAreasAdminPage() {
   const getBlocksForArea = (areaId: string) => blocks.filter((b) => b.area_id === areaId)
 
   return (
-    <div className="p-6">
+    <div className="max-w-5xl">
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h2 className="text-xl font-semibold text-slate-800">Administración de Zonas Comunes</h2>
           <p className="text-sm text-slate-500 mt-0.5">Gestiona estados y bloqueos de mantenimiento</p>
         </div>
-        <button
-          onClick={() => setShowCreateModal(true)}
-          className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
-        >
-          + Nueva zona
-        </button>
       </div>
 
       {loading ? (
         <div className="space-y-4">{[1, 2, 3].map((i) => <div key={i} className="h-32 bg-slate-100 rounded-xl animate-pulse" />)}</div>
       ) : (
-        <div className={`grid gap-6 ${
-          configTarget ? 'grid-cols-1 lg:grid-cols-[1fr_420px]' : 'grid-cols-1'
-        }`}>
-          {/* Areas List */}
-          <div className="space-y-4 min-w-0">
-            {areas.map((area) => {
-              const areaBlocks = getBlocksForArea(area.id)
-              return (
-                <div
-                  key={area.id}
-                  className={`bg-white border rounded-xl p-5 transition-colors ${
-                    configTarget?.id === area.id
-                      ? 'border-blue-300 ring-1 ring-blue-200'
-                      : 'border-slate-200'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-4 mb-4">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <p className="font-semibold text-slate-800">{area.name}</p>
-                        <span className={`px-2.5 py-0.5 text-xs font-medium rounded-full ${
-                          area.status === 'ACTIVE' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
-                        }`}>
-                          {area.status === 'ACTIVE' ? 'Activa' : 'En mantenimiento'}
-                        </span>
-                      </div>
-                      <p className="text-sm text-slate-400 mt-0.5">
-                        Cap. {area.capacity} personas · Depósito {area.requires_deposit ? `$${area.deposit_required.toLocaleString('es-CO')}` : 'No'}
-                        {' · '}Máx: {area.max_reservations_per_unit_daily}/día, {area.max_reservations_per_unit_weekly}/sem, {area.max_reservations_per_unit_monthly}/mes
-                      </p>
+        <div className="space-y-4">
+          {areas.map((area) => {
+            const areaBlocks = getBlocksForArea(area.id)
+            return (
+              <div key={area.id} className="bg-white border border-slate-200 rounded-xl p-5">
+                <div className="flex items-start justify-between gap-4 mb-4">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="font-semibold text-slate-800">{area.name}</p>
+                      <span className={`px-2.5 py-0.5 text-xs font-medium rounded-full ${
+                        area.status === 'ACTIVE' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
+                      }`}>
+                        {area.status === 'ACTIVE' ? 'Activa' : 'En mantenimiento'}
+                      </span>
                     </div>
-                    <div className="flex gap-2 shrink-0 flex-wrap justify-end">
-                      <button
-                        onClick={() => {
-                          if (configTarget?.id === area.id) setConfigTarget(null)
-                          else handleOpenConfig(area)
-                        }}
-                        className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-colors ${
-                          configTarget?.id === area.id
-                            ? 'bg-blue-600 text-white'
-                            : 'border border-slate-200 text-slate-600 hover:bg-slate-50'
-                        }`}
-                      >
-                        Config
-                      </button>
-                      <button
-                        onClick={() => setShowRulesModal(true)}
-                        className="px-2.5 py-1 border border-slate-200 text-slate-600 text-xs font-medium rounded-lg hover:bg-slate-50 transition-colors"
-                        title="Configurar reglas automáticas"
-                      >
-                        Reglas
-                      </button>
-                      <button
-                        onClick={() => { setFieldsTarget(area) }}
-                        className="px-2.5 py-1 border border-slate-200 text-slate-600 text-xs font-medium rounded-lg hover:bg-slate-50 transition-colors"
-                      >
-                        Campos
-                      </button>
-                      <button
-                        onClick={() => { setBlockTarget(area); setBlockReason(''); setBlockStart(''); setBlockEnd(''); setBlockError('') }}
-                        className="px-2.5 py-1 border border-slate-200 text-slate-600 text-xs font-medium rounded-lg hover:bg-slate-50 transition-colors"
-                      >
-                        + Bloqueo
-                      </button>
-                      <button
-                        onClick={() => void handleToggleStatus(area)}
-                        disabled={togglingId === area.id}
-                        className={`px-3 py-1 text-xs font-medium rounded-lg transition-colors disabled:opacity-50 ${
-                          area.status === 'ACTIVE'
-                            ? 'bg-amber-500 text-white hover:bg-amber-600'
-                            : 'bg-green-600 text-white hover:bg-green-700'
-                        }`}
-                      >
-                        {togglingId === area.id ? '...' : area.status === 'ACTIVE' ? 'Mantto' : 'Activar'}
-                      </button>
-                    </div>
+                    <p className="text-sm text-slate-400 mt-0.5">
+                      Cap. {area.capacity} personas · Depósito {area.requires_deposit ? `$${area.deposit_required.toLocaleString('es-CO')}` : 'No'}
+                      {' · '}Máx: {area.max_reservations_per_unit_daily}/día, {area.max_reservations_per_unit_weekly}/sem, {area.max_reservations_per_unit_monthly}/mes
+                    </p>
                   </div>
-
-                  {/* Approval & Concurrent modes */}
-                  <div className="bg-slate-50 rounded-lg p-4 mb-4 space-y-3">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-1.5">
-                          Aprobación
-                        </label>
-                        <div className="flex gap-2">
-                          {['AUTO', 'MANUAL'].map((mode) => (
-                            <button
-                              key={mode}
-                              onClick={() => void handleUpdateApprovalMode(area, mode as ApprovalMode)}
-                              disabled={area.requires_deposit && mode === 'AUTO'}
-                              title={area.requires_deposit && mode === 'AUTO' ? 'No disponible: el área requiere depósito' : ''}
-                              className={`flex-1 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
-                                area.approval_mode === mode
-                                  ? 'bg-blue-600 text-white'
-                                  : area.requires_deposit && mode === 'AUTO'
-                                  ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                                  : 'bg-white border border-slate-300 text-slate-700 hover:border-blue-300'
-                              }`}
-                            >
-                              {mode === 'AUTO' ? 'Auto' : 'Manual'}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                      <div>
-                        <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-1.5">
-                          Reservas simultáneas
-                        </label>
-                        <select
-                          value={area.concurrent_mode}
-                          onChange={(e) => void handleUpdateConcurrentMode(area, e.target.value as ConcurrentMode)}
-                          className="w-full px-3 py-2 rounded-lg text-xs font-medium border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                        >
-                          <option value="EXCLUSIVE">Exclusivo</option>
-                          <option value="SHARED">Compartido</option>
-                          <option value="SHARED_CAPPED">Compartido c/tope</option>
-                        </select>
-                      </div>
-                    </div>
+                  <div className="flex gap-2 shrink-0 flex-wrap justify-end">
+                    <button
+                      onClick={() => handleOpenConfig(area)}
+                      className="px-2.5 py-1 border border-slate-200 text-slate-600 text-xs font-medium rounded-lg hover:bg-slate-50 transition-colors"
+                    >
+                      Config
+                    </button>
+                    <button
+                      onClick={() => setShowRulesModal(true)}
+                      className="px-2.5 py-1 border border-slate-200 text-slate-600 text-xs font-medium rounded-lg hover:bg-slate-50 transition-colors"
+                    >
+                      Reglas
+                    </button>
+                    <button
+                      onClick={() => setFieldsTarget(area)}
+                      className="px-2.5 py-1 border border-slate-200 text-slate-600 text-xs font-medium rounded-lg hover:bg-slate-50 transition-colors"
+                    >
+                      Campos
+                    </button>
+                    <button
+                      onClick={() => { setBlockTarget(area); setBlockReason(''); setBlockStart(''); setBlockEnd(''); setBlockError('') }}
+                      className="px-2.5 py-1 border border-slate-200 text-slate-600 text-xs font-medium rounded-lg hover:bg-slate-50 transition-colors"
+                    >
+                      + Bloqueo
+                    </button>
+                    <button
+                      onClick={() => void handleToggleStatus(area)}
+                      disabled={togglingId === area.id}
+                      className={`px-3 py-1 text-xs font-medium rounded-lg transition-colors disabled:opacity-50 ${
+                        area.status === 'ACTIVE'
+                          ? 'bg-amber-500 text-white hover:bg-amber-600'
+                          : 'bg-green-600 text-white hover:bg-green-700'
+                      }`}
+                    >
+                      {togglingId === area.id ? '...' : area.status === 'ACTIVE' ? 'Mantto' : 'Activar'}
+                    </button>
                   </div>
+                </div>
 
-                  {areaBlocks.length > 0 && (
-                    <div className="border-t border-slate-100 pt-3 space-y-2">
-                      <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Bloqueos activos</p>
-                      {areaBlocks.map((b) => (
-                        <div key={b.id} className="flex items-center justify-between gap-3 bg-amber-50 px-3 py-2 rounded-lg">
-                          <div className="min-w-0">
-                            <p className="text-sm text-slate-700 font-medium">{b.reason}</p>
-                            <p className="text-xs text-slate-500 capitalize">
-                              {format(new Date(b.start_datetime), "d MMM yyyy HH:mm", { locale: es })} →{' '}
-                              {format(new Date(b.end_datetime), "d MMM yyyy HH:mm", { locale: es })}
-                            </p>
-                          </div>
+                {/* Approval & Concurrent modes */}
+                <div className="bg-slate-50 rounded-lg p-4 mb-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-1.5">
+                        Aprobación
+                      </label>
+                      <div className="inline-flex rounded-lg border border-slate-200 overflow-hidden text-xs font-medium">
+                        {(['AUTO', 'MANUAL'] as ApprovalMode[]).map((mode) => (
                           <button
-                            onClick={() => void handleDeleteBlock(b.id)}
-                            className="text-xs text-red-500 hover:text-red-700 shrink-0 px-2 py-1 rounded hover:bg-red-50"
+                            key={mode}
+                            onClick={() => void handleUpdateApprovalMode(area, mode)}
+                            disabled={area.requires_deposit && mode === 'AUTO'}
+                            title={area.requires_deposit && mode === 'AUTO' ? 'No disponible: el área requiere depósito' : ''}
+                            className={`px-4 py-1.5 transition-colors ${
+                              area.approval_mode === mode
+                                ? 'bg-blue-600 text-white'
+                                : area.requires_deposit && mode === 'AUTO'
+                                ? 'bg-slate-50 text-slate-300 cursor-not-allowed'
+                                : 'text-slate-600 hover:bg-slate-50'
+                            }`}
                           >
-                            Eliminar
+                            {mode === 'AUTO' ? 'Auto' : 'Manual'}
                           </button>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-
-          {/* Configuration Panel (Inline) */}
-          {configTarget && configHours && (
-            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden lg:sticky lg:top-6 lg:self-start lg:max-h-[calc(100vh-112px)] flex flex-col">
-              {/* Header */}
-              <div className="flex items-center justify-between px-5 py-4 border-b shrink-0">
-                <div>
-                  <p className="text-sm font-semibold text-slate-800">{configTarget.name}</p>
-                  <p className="text-xs text-slate-400">Configuración</p>
-                </div>
-                <button
-                  onClick={() => setConfigTarget(null)}
-                  className="text-slate-400 hover:text-slate-600 text-2xl leading-none w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 transition-colors"
-                >
-                  ×
-                </button>
-              </div>
-
-              {/* Body (Scrollable) */}
-              <div className="overflow-y-auto flex-1 px-5 py-4 space-y-4 max-h-[calc(100vh-220px)]">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Capacidad (personas) *</label>
-                    <input
-                      type="number"
-                      min="1"
-                      value={configCapacity}
-                      onChange={(e) => setConfigCapacity(Math.max(1, parseInt(e.target.value) || 1))}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Requiere depósito</label>
-                    <label className="flex items-center gap-2 h-10">
-                      <input
-                        type="checkbox"
-                        checked={configRequiresDeposit}
-                        onChange={(e) => setConfigRequiresDeposit(e.target.checked)}
-                        className="w-4 h-4 rounded"
-                      />
-                      <span className="text-xs text-slate-700">Sí</span>
-                    </label>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-1.5">
+                        Reservas simultáneas
+                      </label>
+                      <select
+                        value={area.concurrent_mode}
+                        onChange={(e) => void handleUpdateConcurrentMode(area, e.target.value as ConcurrentMode)}
+                        className="w-full px-3 py-2 rounded-lg text-xs font-medium border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      >
+                        <option value="EXCLUSIVE">Exclusivo</option>
+                        <option value="SHARED">Compartido</option>
+                        <option value="SHARED_CAPPED">Compartido c/tope</option>
+                      </select>
+                    </div>
                   </div>
                 </div>
 
-                {configRequiresDeposit && (
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Monto depósito (COP) *</label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="10000"
-                      value={configDepositAmount}
-                      onChange={(e) => setConfigDepositAmount(Math.max(0, parseInt(e.target.value) || 0))}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
+                {areaBlocks.length > 0 && (
+                  <div className="border-t border-slate-100 pt-3 space-y-2">
+                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Bloqueos activos</p>
+                    {areaBlocks.map((b) => (
+                      <div key={b.id} className="flex items-center justify-between gap-3 bg-amber-50 px-3 py-2 rounded-lg">
+                        <div className="min-w-0">
+                          <p className="text-sm text-slate-700 font-medium">{b.reason}</p>
+                          <p className="text-xs text-slate-500 capitalize">
+                            {format(new Date(b.start_datetime), "d MMM yyyy HH:mm", { locale: es })} →{' '}
+                            {format(new Date(b.end_datetime), "d MMM yyyy HH:mm", { locale: es })}
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => void handleDeleteBlock(b.id)}
+                          className="text-xs text-red-500 hover:text-red-700 shrink-0 px-2 py-1 rounded hover:bg-red-50"
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 )}
-
-                <div className="border-t border-slate-200 pt-3">
-                  <p className="text-xs font-semibold text-slate-700 mb-2">Límites por propietario</p>
-                  <div className="space-y-2">
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">Por día</label>
-                      <input
-                        type="number"
-                        min="1"
-                        value={configMaxDaily}
-                        onChange={(e) => setConfigMaxDaily(Math.max(1, parseInt(e.target.value) || 1))}
-                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">Por semana</label>
-                      <input
-                        type="number"
-                        min="1"
-                        value={configMaxWeekly}
-                        onChange={(e) => setConfigMaxWeekly(Math.max(1, parseInt(e.target.value) || 1))}
-                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">Por mes</label>
-                      <input
-                        type="number"
-                        min="1"
-                        value={configMaxMonthly}
-                        onChange={(e) => setConfigMaxMonthly(Math.max(1, parseInt(e.target.value) || 1))}
-                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">Máx. horas consecutivas</label>
-                      <input
-                        type="number"
-                        min="1"
-                        value={configMaxConsecutive}
-                        onChange={(e) => setConfigMaxConsecutive(Math.max(1, parseInt(e.target.value) || 1))}
-                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="border-t border-slate-200 pt-3">
-                  <p className="text-xs font-semibold text-slate-700 mb-2">Horarios operativos</p>
-                  <div className="space-y-2">
-                    {(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const).map((day) => {
-                      const dayLabel = {
-                        monday: 'Lunes',
-                        tuesday: 'Martes',
-                        wednesday: 'Miércoles',
-                        thursday: 'Jueves',
-                        friday: 'Viernes',
-                        saturday: 'Sábado',
-                        sunday: 'Domingo',
-                      }[day]
-
-                      const dayHours = configHours[day]
-                      const isClosed = dayHours === 'CLOSED'
-
-                      return (
-                        <div key={day} className="bg-slate-50 p-3 rounded-lg">
-                          <div className="flex items-center justify-between mb-2">
-                            <label className="text-xs font-medium text-slate-700">{dayLabel}</label>
-                            <label className="flex items-center gap-2">
-                              <input
-                                type="checkbox"
-                                checked={!isClosed}
-                                onChange={(e) => {
-                                  setConfigHours({
-                                    ...configHours,
-                                    [day]: e.target.checked ? { open: '08:00', close: '18:00' } : 'CLOSED',
-                                  })
-                                }}
-                                className="w-4 h-4 rounded"
-                              />
-                              <span className="text-xs text-slate-600">Abierto</span>
-                            </label>
-                          </div>
-                          {!isClosed && (
-                            <div className="grid grid-cols-2 gap-2">
-                              <div>
-                                <label className="block text-xs text-slate-600 mb-1">Abre</label>
-                                <input
-                                  type="time"
-                                  value={dayHours !== 'CLOSED' ? dayHours.open : '08:00'}
-                                  onChange={(e) => {
-                                    if (dayHours !== 'CLOSED') {
-                                      setConfigHours({
-                                        ...configHours,
-                                        [day]: { ...dayHours, open: e.target.value },
-                                      })
-                                    }
-                                  }}
-                                  className="w-full px-2 py-1 border border-slate-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                              </div>
-                              <div>
-                                <label className="block text-xs text-slate-600 mb-1">Cierra</label>
-                                <input
-                                  type="time"
-                                  value={dayHours !== 'CLOSED' ? dayHours.close : '18:00'}
-                                  onChange={(e) => {
-                                    if (dayHours !== 'CLOSED') {
-                                      setConfigHours({
-                                        ...configHours,
-                                        [day]: { ...dayHours, close: e.target.value },
-                                      })
-                                    }
-                                  }}
-                                  className="w-full px-2 py-1 border border-slate-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
               </div>
-
-              {/* Footer */}
-              <div className="border-t px-5 py-4 shrink-0 flex gap-3">
-                <button
-                  onClick={() => setConfigTarget(null)}
-                  className="flex-1 py-2 border border-slate-300 text-slate-600 text-xs font-medium rounded-lg hover:bg-slate-50"
-                >
-                  Cancelar
-                </button>
-                <button
-                  onClick={() => void handleSaveConfig()}
-                  className="flex-1 py-2 bg-blue-600 text-white text-xs font-medium rounded-lg hover:bg-blue-700"
-                >
-                  Guardar
-                </button>
-              </div>
-            </div>
-          )}
+            )
+          })}
         </div>
       )}
+
+      {/* Configuration Drawer */}
+      <Drawer
+        open={configTarget !== null}
+        onClose={() => setConfigTarget(null)}
+        title={configTarget ? `Configuración · ${configTarget.name}` : ''}
+        width="w-[420px]"
+        fullWidthOnMobile
+        footer={
+          <div className="flex gap-3">
+            <button
+              onClick={() => setConfigTarget(null)}
+              className="flex-1 py-2 border border-slate-300 text-slate-600 text-xs font-medium rounded-lg hover:bg-slate-50"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={() => void handleSaveConfig()}
+              className="flex-1 py-2 bg-blue-600 text-white text-xs font-medium rounded-lg hover:bg-blue-700"
+            >
+              Guardar
+            </button>
+          </div>
+        }
+      >
+        {configTarget && configHours && (
+          <div className="px-5 py-4 space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Capacidad (personas) *</label>
+                <input
+                  type="number"
+                  min="1"
+                  value={configCapacity}
+                  onChange={(e) => setConfigCapacity(Math.max(1, parseInt(e.target.value) || 1))}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Requiere depósito</label>
+                <label className="flex items-center gap-2 h-10">
+                  <input
+                    type="checkbox"
+                    checked={configRequiresDeposit}
+                    onChange={(e) => setConfigRequiresDeposit(e.target.checked)}
+                    className="w-4 h-4 rounded"
+                  />
+                  <span className="text-xs text-slate-700">Sí</span>
+                </label>
+              </div>
+            </div>
+
+            {configRequiresDeposit && (
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Monto depósito (COP) *</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="10000"
+                  value={configDepositAmount}
+                  onChange={(e) => setConfigDepositAmount(Math.max(0, parseInt(e.target.value) || 0))}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            )}
+
+            <div className="border-t border-slate-200 pt-3">
+              <p className="text-xs font-semibold text-slate-700 mb-2">Límites por propietario</p>
+              <div className="space-y-2">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Por día</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={configMaxDaily}
+                    onChange={(e) => setConfigMaxDaily(Math.max(1, parseInt(e.target.value) || 1))}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Por semana</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={configMaxWeekly}
+                    onChange={(e) => setConfigMaxWeekly(Math.max(1, parseInt(e.target.value) || 1))}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Por mes</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={configMaxMonthly}
+                    onChange={(e) => setConfigMaxMonthly(Math.max(1, parseInt(e.target.value) || 1))}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Máx. horas consecutivas</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={configMaxConsecutive}
+                    onChange={(e) => setConfigMaxConsecutive(Math.max(1, parseInt(e.target.value) || 1))}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t border-slate-200 pt-3">
+              <p className="text-xs font-semibold text-slate-700 mb-2">Horarios operativos</p>
+              <div className="space-y-2">
+                {(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const).map((day) => {
+                  const dayLabel = {
+                    monday: 'Lunes', tuesday: 'Martes', wednesday: 'Miércoles',
+                    thursday: 'Jueves', friday: 'Viernes', saturday: 'Sábado', sunday: 'Domingo',
+                  }[day]
+                  const dayHours = configHours[day]
+                  const isClosed = dayHours === 'CLOSED'
+                  return (
+                    <div key={day} className="bg-slate-50 p-3 rounded-lg">
+                      <div className="flex items-center justify-between mb-2">
+                        <label className="text-xs font-medium text-slate-700">{dayLabel}</label>
+                        <label className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={!isClosed}
+                            onChange={(e) => {
+                              setConfigHours({ ...configHours, [day]: e.target.checked ? { open: '08:00', close: '18:00' } : 'CLOSED' })
+                            }}
+                            className="w-4 h-4 rounded"
+                          />
+                          <span className="text-xs text-slate-600">Abierto</span>
+                        </label>
+                      </div>
+                      {!isClosed && (() => {
+                        const h = dayHours as { open: string; close: string }
+                        return (
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="block text-xs text-slate-600 mb-1">Abre</label>
+                              <input
+                                type="time"
+                                value={h.open}
+                                onChange={(e) => setConfigHours({ ...configHours, [day]: { ...h, open: e.target.value } })}
+                                className="w-full px-2 py-1 border border-slate-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs text-slate-600 mb-1">Cierra</label>
+                              <input
+                                type="time"
+                                value={h.close}
+                                onChange={(e) => setConfigHours({ ...configHours, [day]: { ...h, close: e.target.value } })}
+                                className="w-full px-2 py-1 border border-slate-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              />
+                            </div>
+                          </div>
+                        )
+                      })()}
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+      </Drawer>
 
       {/* Block Modal */}
       <Modal
@@ -674,9 +620,7 @@ export default function CommonAreasAdminPage() {
                 <div key={field.key} className="flex items-start justify-between gap-3 bg-slate-50 px-3 py-2 rounded-lg">
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-slate-700 font-medium">{field.label}</p>
-                    <p className="text-xs text-slate-500">
-                      {field.type} {field.required && '(requerido)'}
-                    </p>
+                    <p className="text-xs text-slate-500">{field.type} {field.required && '(requerido)'}</p>
                   </div>
                   <button
                     onClick={() => fieldsTarget && void handleDeleteCustomField(fieldsTarget, field.key)}
@@ -706,7 +650,7 @@ export default function CommonAreasAdminPage() {
                   <label className="block text-xs font-medium text-slate-700 mb-1">Tipo *</label>
                   <select
                     value={newFieldType}
-                    onChange={(e) => setNewFieldType(e.target.value as any)}
+                    onChange={(e) => setNewFieldType(e.target.value as 'text' | 'number' | 'boolean' | 'select')}
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
                   >
                     <option value="text">Texto</option>
@@ -949,6 +893,7 @@ export default function CommonAreasAdminPage() {
           </div>
         </div>
       </Modal>
+      <FabButton onClick={() => setShowCreateModal(true)} label="Nueva zona común" />
     </div>
   )
 }

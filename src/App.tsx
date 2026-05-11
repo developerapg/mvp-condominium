@@ -12,6 +12,7 @@ import UsersPage from '@/pages/core/users-page'
 import AreasPage from '@/pages/areas/areas-page'
 import NewReservationPage from '@/pages/reservations/new-reservation-page'
 import MyReservationsPage from '@/pages/reservations/my-reservations-page'
+import ReservationDetailPage from '@/pages/reservations/reservation-detail-page'
 import ReservationQueuePage from '@/pages/admin/reservation-queue-page'
 import CommonAreasAdminPage from '@/pages/admin/common-areas-admin-page'
 import PqrListPage from '@/pages/pqr/pqr-list-page'
@@ -64,8 +65,10 @@ export default function App() {
           <Route path="areas" element={<OwnerRoute><AreasPage /></OwnerRoute>} />
           <Route path="reservations" element={<OwnerRoute><MyReservationsPage /></OwnerRoute>} />
           <Route path="reservations/new" element={<OwnerRoute><NewReservationPage /></OwnerRoute>} />
+          <Route path="reservations/:id" element={<OwnerRoute><ReservationDetailPage /></OwnerRoute>} />
           {/* Módulo 2 — solo admin */}
           <Route path="admin/reservations" element={<AdminRoute><ReservationQueuePage /></AdminRoute>} />
+          <Route path="admin/reservations/:id" element={<AdminRoute><ReservationDetailPage /></AdminRoute>} />
           <Route path="admin/areas" element={<AdminRoute><CommonAreasAdminPage /></AdminRoute>} />
           {/* Módulo 3 — PQR para propietarios */}
           <Route path="pqr" element={<OwnerRoute><PqrListPage /></OwnerRoute>} />

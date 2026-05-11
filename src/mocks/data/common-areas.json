@@ -1,9 +1,9 @@
 [
   {
-    "id": "area_001",
+    "id": "area-sal",
     "name": "Salón Social",
-    "description": "Espacio amplio para eventos con capacidad para 50 personas, equipado con cocina y sistema de sonido.",
-    "capacity": 50,
+    "description": "Espacio amplio para eventos con capacidad para 60 personas, equipado con cocina integral y sistema de sonido.",
+    "capacity": 60,
     "rental_cost": 0,
     "deposit_required": 200000,
     "requires_deposit": true,
@@ -19,8 +19,15 @@
         "key": "event_type",
         "label": "Tipo de evento",
         "type": "select",
-        "options": ["Cumpleaños", "Reunión", "Matrimonio", "Otro"],
+        "options": ["Cumpleaños", "Reunión familiar", "Matrimonio", "Graduación", "Otro"],
         "required": true
+      },
+      {
+        "key": "guest_count",
+        "label": "Número de invitados",
+        "type": "number",
+        "required": true,
+        "placeholder": "Máx. 60"
       }
     ],
     "operating_hours": {
@@ -33,13 +40,49 @@
       "sunday": "CLOSED"
     },
     "status": "ACTIVE",
-    "created_at": "2026-01-12T10:00:00Z"
+    "created_at": "2025-09-01T10:00:00Z"
   },
   {
-    "id": "area_002",
-    "name": "BBQ / Zona de Parrilla",
-    "description": "Zona exterior con parrillas y mesas para reuniones al aire libre.",
-    "capacity": 20,
+    "id": "area-gym",
+    "name": "Gimnasio",
+    "description": "Gimnasio equipado con máquinas cardiovasculares, zona de pesas y espacio funcional.",
+    "capacity": 12,
+    "rental_cost": 0,
+    "deposit_required": 0,
+    "requires_deposit": false,
+    "cleanup_time_minutes": 0,
+    "max_reservations_per_unit_monthly": 30,
+    "max_reservations_per_unit_daily": 1,
+    "max_reservations_per_unit_weekly": 7,
+    "max_consecutive_hours": 2,
+    "approval_mode": "AUTO",
+    "concurrent_mode": "SHARED_CAPPED",
+    "custom_fields": [
+      {
+        "key": "locker",
+        "label": "Número de casillero (opcional)",
+        "type": "number",
+        "required": false,
+        "placeholder": "1-20"
+      }
+    ],
+    "operating_hours": {
+      "monday": { "open": "05:00", "close": "22:00" },
+      "tuesday": { "open": "05:00", "close": "22:00" },
+      "wednesday": { "open": "05:00", "close": "22:00" },
+      "thursday": { "open": "05:00", "close": "22:00" },
+      "friday": { "open": "05:00", "close": "22:00" },
+      "saturday": { "open": "07:00", "close": "20:00" },
+      "sunday": { "open": "07:00", "close": "18:00" }
+    },
+    "status": "ACTIVE",
+    "created_at": "2025-09-01T10:00:00Z"
+  },
+  {
+    "id": "area-bbq",
+    "name": "Zona BBQ / Parrilla",
+    "description": "Zona exterior con dos parrillas de gas, mesas y sillas para reuniones al aire libre.",
+    "capacity": 25,
     "rental_cost": 0,
     "deposit_required": 100000,
     "requires_deposit": true,
@@ -61,41 +104,105 @@
       "sunday": { "open": "09:00", "close": "20:00" }
     },
     "status": "ACTIVE",
-    "created_at": "2026-01-12T10:00:00Z"
+    "created_at": "2025-09-01T10:00:00Z"
   },
   {
-    "id": "area_003",
-    "name": "Gimnasio",
-    "description": "Gimnasio equipado con máquinas cardiovasculares y zona de pesas.",
-    "capacity": 10,
+    "id": "area-ter",
+    "name": "Terraza Sky Lounge",
+    "description": "Terraza en el piso 12 con zona lounge, vista panorámica y área de yoga al aire libre.",
+    "capacity": 30,
     "rental_cost": 0,
     "deposit_required": 0,
     "requires_deposit": false,
-    "cleanup_time_minutes": 0,
-    "max_reservations_per_unit_monthly": 30,
+    "cleanup_time_minutes": 30,
+    "max_reservations_per_unit_monthly": 6,
     "max_reservations_per_unit_daily": 1,
-    "max_reservations_per_unit_weekly": 7,
+    "max_reservations_per_unit_weekly": 3,
+    "max_consecutive_hours": 4,
+    "approval_mode": "AUTO",
+    "concurrent_mode": "SHARED",
+    "custom_fields": [],
+    "operating_hours": {
+      "monday": { "open": "06:00", "close": "21:00" },
+      "tuesday": { "open": "06:00", "close": "21:00" },
+      "wednesday": { "open": "06:00", "close": "21:00" },
+      "thursday": { "open": "06:00", "close": "21:00" },
+      "friday": { "open": "06:00", "close": "22:00" },
+      "saturday": { "open": "06:00", "close": "22:00" },
+      "sunday": { "open": "06:00", "close": "21:00" }
+    },
+    "status": "ACTIVE",
+    "created_at": "2025-09-01T10:00:00Z"
+  },
+  {
+    "id": "area-pis",
+    "name": "Piscina",
+    "description": "Piscina semiolímpica con carrileras, zona de descanso y jacuzzi. Requiere certificado de natación.",
+    "capacity": 20,
+    "rental_cost": 0,
+    "deposit_required": 80000,
+    "requires_deposit": true,
+    "cleanup_time_minutes": 30,
+    "max_reservations_per_unit_monthly": 8,
+    "max_reservations_per_unit_daily": 1,
+    "max_reservations_per_unit_weekly": 3,
     "max_consecutive_hours": 2,
+    "approval_mode": "MANUAL",
+    "concurrent_mode": "SHARED_CAPPED",
+    "custom_fields": [
+      {
+        "key": "swimmers",
+        "label": "Número de personas",
+        "type": "number",
+        "required": true,
+        "placeholder": "Máx. 20"
+      }
+    ],
+    "operating_hours": {
+      "monday": { "open": "06:00", "close": "20:00" },
+      "tuesday": { "open": "06:00", "close": "20:00" },
+      "wednesday": { "open": "06:00", "close": "20:00" },
+      "thursday": { "open": "06:00", "close": "20:00" },
+      "friday": { "open": "06:00", "close": "21:00" },
+      "saturday": { "open": "07:00", "close": "21:00" },
+      "sunday": { "open": "07:00", "close": "19:00" }
+    },
+    "status": "ACTIVE",
+    "created_at": "2025-09-01T10:00:00Z"
+  },
+  {
+    "id": "area-co",
+    "name": "Coworking",
+    "description": "Sala de trabajo con 8 puestos individuales, sala de reuniones para 6 personas, impresora y wifi de alta velocidad.",
+    "capacity": 8,
+    "rental_cost": 0,
+    "deposit_required": 0,
+    "requires_deposit": false,
+    "cleanup_time_minutes": 15,
+    "max_reservations_per_unit_monthly": 20,
+    "max_reservations_per_unit_daily": 2,
+    "max_reservations_per_unit_weekly": 7,
+    "max_consecutive_hours": 4,
     "approval_mode": "AUTO",
     "concurrent_mode": "SHARED_CAPPED",
     "custom_fields": [
       {
-        "key": "locker_number",
-        "label": "Número de casillero",
-        "type": "number",
+        "key": "needs_meeting_room",
+        "label": "¿Requiere sala de reuniones?",
+        "type": "boolean",
         "required": false
       }
     ],
     "operating_hours": {
-      "monday": { "open": "05:00", "close": "22:00" },
-      "tuesday": { "open": "05:00", "close": "22:00" },
-      "wednesday": { "open": "05:00", "close": "22:00" },
-      "thursday": { "open": "05:00", "close": "22:00" },
-      "friday": { "open": "05:00", "close": "22:00" },
-      "saturday": { "open": "07:00", "close": "20:00" },
-      "sunday": { "open": "07:00", "close": "18:00" }
+      "monday": { "open": "07:00", "close": "21:00" },
+      "tuesday": { "open": "07:00", "close": "21:00" },
+      "wednesday": { "open": "07:00", "close": "21:00" },
+      "thursday": { "open": "07:00", "close": "21:00" },
+      "friday": { "open": "07:00", "close": "20:00" },
+      "saturday": { "open": "08:00", "close": "18:00" },
+      "sunday": "CLOSED"
     },
-    "status": "ACTIVE",
-    "created_at": "2026-01-12T10:00:00Z"
+    "status": "MAINTENANCE",
+    "created_at": "2025-09-01T10:00:00Z"
   }
 ]

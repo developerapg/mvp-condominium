@@ -85,3 +85,11 @@ From `.cursor/rules/`:
 
 - Target: ES2023, path alias `@/*` → `./src/*`
 - Strict mode, no unused variables or parameters
+
+## Design Guidelines
+
+Visual design decisions, component patterns (tables, cards, view switcher), color palette by state, icon conventions, and mock data rules are documented in [`DESIGN_GUIDELINES.md`](./DESIGN_GUIDELINES.md). **Always read it before creating or modifying UI components.**
+
+## Business Rules
+
+All validated business rules (per module and role) are documented in [`BUSINESS_RULES.md`](./BUSINESS_RULES.md). **Always read it before creating or modifying logic in any module. Rules defined there are contracts — do not override them without explicit user confirmation.**

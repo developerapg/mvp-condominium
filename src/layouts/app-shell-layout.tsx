@@ -3,13 +3,15 @@ import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/stores/auth-store'
 import { db } from '@/mocks/mock-local-repository'
 import { getUnreadCount } from '@/services/pqr.service'
+import AppBanner from '@/components/layout/app-banner'
+import AppFooter from '@/components/layout/app-footer'
 
 export default function AppShellLayout() {
   const { userId, clearUserId } = useAuthStore()
   const navigate = useNavigate()
   const { users } = db.snapshot()
   const user = users.find((u) => u.id === userId)
-  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [unreadPqrCount, setUnreadPqrCount] = useState(0)
 
   useEffect(() => {
@@ -32,6 +34,10 @@ export default function AppShellLayout() {
     window.location.href = '/login'
   }
 
+  function closeMenu() {
+    setMenuOpen(false)
+  }
+
   const isAdmin = user?.role === 'ADMIN'
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -40,10 +46,8 @@ export default function AppShellLayout() {
     }`
 
   const sectionLabel = (label: string) => (
-    <p className={`pt-4 pb-1 text-xs font-semibold text-slate-400 uppercase tracking-wider transition-all ${
-      sidebarOpen ? 'px-3' : 'px-2 text-center'
-    }`}>
-      {sidebarOpen ? label : label.charAt(0)}
+    <p className="pt-4 pb-1 px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+      {label}
     </p>
   )
 
@@ -64,172 +68,138 @@ export default function AppShellLayout() {
   }
 
   return (
-    <div className="min-h-screen flex bg-slate-50">
-      <aside className={`shrink-0 bg-white border-r border-slate-200 flex flex-col transition-all duration-300 ${
-        sidebarOpen ? 'w-60' : 'w-20'
-      }`}>
-        <div className={`border-b border-slate-200 flex items-center justify-between transition-all ${
-          sidebarOpen ? 'p-4' : 'p-2'
-        }`}>
-          {sidebarOpen && (
-            <>
-              <div className="min-w-0">
-                <h1 className="text-lg font-bold text-blue-600">Condominium</h1>
-                <p className="text-xs text-slate-500 mt-0.5 truncate">{user?.name}</p>
-                <span className="inline-block mt-1 px-2 py-0.5 text-xs rounded-full bg-blue-50 text-blue-700 font-medium">
-                  {isAdmin ? 'Adm.' : 'Prop.'}
-                </span>
-              </div>
-              <button
-                onClick={() => setSidebarOpen(false)}
-                className="p-1 hover:bg-slate-100 rounded-lg transition-colors text-slate-400"
-                title="Contraer menú"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
-              </button>
-            </>
-          )}
-          {!sidebarOpen && (
-            <button
-              onClick={() => setSidebarOpen(true)}
-              className="w-full p-2 hover:bg-slate-100 rounded-lg transition-colors text-slate-400 flex justify-center"
-              title="Expandir menú"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
-            </button>
-          )}
+    <div className="h-screen flex flex-col overflow-hidden bg-slate-50">
+      <AppBanner
+        onMenuToggle={() => setMenuOpen(true)}
+        userName={user?.name}
+        isAdmin={isAdmin}
+        onLogout={handleLogout}
+        onReset={handleReset}
+        onNavigate={navigate}
+      />
+
+      {/* Backdrop */}
+      <div
+        className={`fixed inset-0 z-40 bg-black/40 transition-opacity duration-300 ${
+          menuOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        }`}
+        onClick={closeMenu}
+      />
+
+      {/* Sidebar drawer — always overlay, desktop + mobile */}
+      <aside className={`
+        fixed inset-y-0 left-0 z-50 w-72 flex flex-col bg-white border-r border-slate-200 shadow-xl overflow-hidden
+        transform transition-transform duration-300
+        ${menuOpen ? 'translate-x-0' : '-translate-x-full'}
+      `}>
+        {/* Drawer header */}
+        <div className="border-b border-slate-200 flex items-center justify-between p-4">
+          <div className="min-w-0">
+            <h1 className="text-lg font-bold text-blue-600">Condominium</h1>
+            <p className="text-xs text-slate-500 mt-0.5 truncate">{user?.name}</p>
+            <span className="inline-block mt-1 px-2 py-0.5 text-xs rounded-full bg-blue-50 text-blue-700 font-medium">
+              {isAdmin ? 'Adm.' : 'Prop.'}
+            </span>
+          </div>
+          <button
+            onClick={closeMenu}
+            className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors text-slate-400"
+            title="Cerrar menú"
+          >
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
 
         <nav className="flex-1 p-2 overflow-y-auto space-y-1">
-          <NavLink to="/app" end className={linkClass} title="Dashboard">
+          <NavLink to="/app" end className={linkClass} onClick={closeMenu}>
             {getIcon('dashboard')}
-            {sidebarOpen && <span>Dashboard</span>}
+            <span>Dashboard</span>
           </NavLink>
 
           {isAdmin ? (
             <>
               {sectionLabel('Gestión Core')}
-              <NavLink to="/app/core/buildings" className={linkClass} title="Torres y Bloques">
+              <NavLink to="/app/core/buildings" className={linkClass} onClick={closeMenu}>
                 {getIcon('buildings')}
-                {sidebarOpen && <span>Torres y Bloques</span>}
+                <span>Torres y Bloques</span>
               </NavLink>
-              <NavLink to="/app/core/units" className={linkClass} title="Unidades">
+              <NavLink to="/app/core/units" className={linkClass} onClick={closeMenu}>
                 {getIcon('units')}
-                {sidebarOpen && <span>Unidades</span>}
+                <span>Unidades</span>
               </NavLink>
-              <NavLink to="/app/core/users" className={linkClass} title="Usuarios">
+              <NavLink to="/app/core/users" className={linkClass} onClick={closeMenu}>
                 {getIcon('users')}
-                {sidebarOpen && <span>Usuarios</span>}
+                <span>Usuarios</span>
               </NavLink>
 
               {sectionLabel('Zonas Comunes')}
-              <NavLink to="/app/admin/reservations" className={linkClass} title="Resrevaciones">
+              <NavLink to="/app/admin/reservations" className={linkClass} onClick={closeMenu}>
                 {getIcon('queue')}
-                {sidebarOpen && <span>Reservaciones</span>}
+                <span>Reservaciones</span>
               </NavLink>
-              <NavLink to="/app/admin/areas" className={linkClass} title="Administrar zonas">
+              <NavLink to="/app/admin/areas" className={linkClass} onClick={closeMenu}>
                 {getIcon('areas')}
-                {sidebarOpen && <span>Administrar zonas</span>}
+                <span>Administrar zonas</span>
               </NavLink>
 
               {sectionLabel('PQR')}
-              <NavLink to="admin/pqr" className={linkClass} title="Tickets radicados">
+              <NavLink to="admin/pqr" end className={linkClass} onClick={closeMenu}>
                 {getIcon('pqr')}
-                {sidebarOpen && (
-                  <div className="flex items-center justify-between flex-1">
-                    <span>Tickets radicados</span>
-                    {unreadPqrCount > 0 && (
-                      <span className="ml-2 inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-red-500 rounded-full">
-                        {unreadPqrCount}
-                      </span>
-                    )}
-                  </div>
-                )}
+                <div className="flex items-center justify-between flex-1">
+                  <span>Tickets radicados</span>
+                  {unreadPqrCount > 0 && (
+                    <span className="ml-2 inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-red-500 rounded-full">
+                      {unreadPqrCount}
+                    </span>
+                  )}
+                </div>
               </NavLink>
             </>
           ) : (
             <>
               {sectionLabel('Zonas Comunes')}
-              <NavLink to="/app/areas" className={linkClass} title="Áreas disponibles">
+              <NavLink to="/app/areas" className={linkClass} onClick={closeMenu}>
                 {getIcon('areas')}
-                {sidebarOpen && <span>Áreas disponibles</span>}
+                <span>Áreas disponibles</span>
               </NavLink>
-              <NavLink to="/app/reservations" end className={linkClass} title="Mis reservas">
+              <NavLink to="/app/reservations" end className={linkClass} onClick={closeMenu}>
                 {getIcon('reservas')}
-                {sidebarOpen && <span>Mis reservas</span>}
-              </NavLink>
-              <NavLink to="/app/reservations/new" className={linkClass} title="Nueva reserva">
-                {getIcon('reservas')}
-                {sidebarOpen && <span>Nueva reserva</span>}
+                <span>Mis reservas</span>
               </NavLink>
 
               {sectionLabel('PQR')}
-              <NavLink to="/app/pqr" className={linkClass} title="Mis tickets">
+              <NavLink to="/app/pqr" end className={linkClass} onClick={closeMenu}>
                 {getIcon('pqr')}
-                {sidebarOpen && (
-                  <div className="flex items-center justify-between flex-1">
-                    <span>Mis tickets</span>
-                    {unreadPqrCount > 0 && (
-                      <span className="ml-2 inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-red-500 rounded-full">
-                        {unreadPqrCount}
-                      </span>
-                    )}
-                  </div>
-                )}
+                <div className="flex items-center justify-between flex-1">
+                  <span>Mis tickets</span>
+                  {unreadPqrCount > 0 && (
+                    <span className="ml-2 inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-red-500 rounded-full">
+                      {unreadPqrCount}
+                    </span>
+                  )}
+                </div>
               </NavLink>
-              <NavLink to="/app/pqr/new" className={linkClass} title="Radicar PQR">
+              <NavLink to="/app/pqr/new" end className={linkClass} onClick={closeMenu}>
                 {getIcon('pqr')}
-                {sidebarOpen && <span>Radicar PQR</span>}
+                <span>Radicar PQR</span>
               </NavLink>
 
               {sectionLabel('Mi Cuenta')}
-              <NavLink to="/app/profile" className={linkClass} title="Perfil">
+              <NavLink to="/app/profile" className={linkClass} onClick={closeMenu}>
                 {getIcon('profile')}
-                {sidebarOpen && <span>Perfil</span>}
+                <span>Perfil</span>
               </NavLink>
             </>
           )}
         </nav>
-
-        <div className={`border-t border-slate-200 space-y-1 transition-all ${
-          sidebarOpen ? 'p-2' : 'p-1'
-        }`}>
-          {isAdmin && (
-            <button
-              onClick={handleReset}
-              className={`w-full px-3 py-2 text-sm text-amber-600 hover:bg-amber-50 rounded-lg transition-colors flex items-center gap-2 ${
-                !sidebarOpen && 'justify-center'
-              }`}
-              title="Reiniciar data"
-            >
-              <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-              {sidebarOpen && <span>Reiniciar</span>}
-            </button>
-          )}
-          <button
-            onClick={handleLogout}
-            className={`w-full px-3 py-2 text-sm text-slate-600 hover:bg-red-50 hover:text-red-600 rounded-lg transition-colors flex items-center gap-2 ${
-              !sidebarOpen && 'justify-center'
-            }`}
-            title="Cerrar sesión"
-          >
-            <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-            </svg>
-            {sidebarOpen && <span>Cerrar</span>}
-          </button>
-        </div>
       </aside>
 
-      <main className="flex-1 overflow-auto">
+      <main className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
         <Outlet />
       </main>
+      <AppFooter />
     </div>
   )
 }
