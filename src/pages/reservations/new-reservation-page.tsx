@@ -2,10 +2,12 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isSameDay } from 'date-fns'
 import { es } from 'date-fns/locale'
-import type { CommonArea, Reservation, AreaBlock, FieldDefinition } from '@/domain/types/mock-database.types'
+import type { CommonArea, Reservation, AreaBlock, FieldDefinition } from '@/domain/types/domain.types'
 import { getCommonAreas, getReservations, getAreaBlocks, createReservation, getOccupancy, validateReservationConstraints } from '@/services/reservations.service'
 import { getOwnerships } from '@/services/core.service'
 import { useAuthStore } from '@/stores/auth-store'
+
+import PageSkeleton from '@/components/ui/page-skeleton'
 
 const DAY_KEYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
 type DayKey = typeof DAY_KEYS[number]
@@ -114,7 +116,7 @@ function CustomFieldInput({ field, value, onChange }: { field: FieldDefinition; 
 export default function NewReservationPage() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  const userId = useAuthStore((s) => s.userId)!
+  const userId = useAuthStore((s) => s.user?.id)!
 
   const [areas, setAreas] = useState<CommonArea[]>([])
   const [reservations, setReservations] = useState<Reservation[]>([])
@@ -228,7 +230,7 @@ export default function NewReservationPage() {
     }
   }
 
-  if (loading) return <div className="text-slate-400 py-8">Cargando...</div>
+  if (loading) return <PageSkeleton rows={3} variant="cards" />
   if (!area) return null
 
   if (success) {

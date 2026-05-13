@@ -1,4 +1,4 @@
-import { db } from '@/mocks/mock-local-repository'
+
 import UserAvatarMenu from '@/components/layout/user-avatar-menu'
 
 interface AppBannerProps {
@@ -11,14 +11,9 @@ interface AppBannerProps {
 }
 
 export default function AppBanner({ onMenuToggle, userName, isAdmin = false, onLogout, onReset, onNavigate }: AppBannerProps) {
-  const { buildings, units, common_areas } = db.snapshot()
-  const building = buildings[0]
-
-  if (!building) return null
-
-  const activeUnits = units.filter((u) => u.building_id === building.id).length
-  const totalAreas = common_areas.filter((a) => a.status === 'ACTIVE').length
-  const typeLabel = building.type === 'TOWER' ? 'Torre' : 'Bloque'
+  // Estadísticas del banner se rellenarán en una iteración futura con datos reales
+  const activeUnits = 0
+  const totalAreas = 0
 
   return (
     <div className="shrink-0 h-16 bg-white border-b border-slate-200 flex items-center px-4 sm:px-6 gap-3">
@@ -48,9 +43,9 @@ export default function AppBanner({ onMenuToggle, userName, isAdmin = false, onL
 
       <div className="min-w-0 flex-1">
         <h2 className="text-sm sm:text-base font-semibold text-slate-800 leading-tight truncate">
-          {building.name}
+          Condominium
         </h2>
-        <p className="text-xs text-slate-400 leading-tight">{typeLabel} residencial</p>
+        <p className="text-xs text-slate-400 leading-tight">Sistema de gestión</p>
       </div>
 
       <div className="flex items-center gap-3 shrink-0">

@@ -1,126 +1,90 @@
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/stores/auth-store'
-import { db } from '@/mocks/mock-local-repository'
 
 export default function DashboardPage() {
   const navigate = useNavigate()
-  const userId = useAuthStore((s) => s.userId)
-  const snap = db.snapshot()
-  const user = snap.users.find((u) => u.id === userId)
+  const user = useAuthStore((s) => s.user)
   const isAdmin = user?.role === 'ADMIN'
 
-  const stats = isAdmin
-    ? [
-        {
-          label: 'Torres / Bloques', value: snap.buildings.length,
-          sub: `${snap.units.length} unidades registradas`,
-          href: '/app/core/buildings',
-          icon: (
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-            </svg>
-          ),
-          color: 'border-l-blue-400 text-blue-600',
-        },
-        {
-          label: 'Usuarios registrados', value: snap.users.length,
-          sub: `${snap.users.filter((u) => u.status === 'PENDING').length} pendientes de aprobación`,
-          href: '/app/core/users',
-          icon: (
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-          ),
-          color: 'border-l-indigo-400 text-indigo-600',
-        },
-        {
-          label: 'Reservas pendientes',
-          value: snap.reservations.filter((r) => r.status === 'PENDING_APPROVAL' || r.status === 'PENDING_DEPOSIT').length,
-          sub: 'Requieren revisión o confirmación',
-          href: '/app/admin/reservations',
-          icon: (
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          ),
-          color: 'border-l-amber-400 text-amber-600',
-        },
-        {
-          label: 'Tickets abiertos',
-          value: snap.pqr_tickets.filter((t) => t.status === 'OPEN' || t.status === 'IN_REVIEW').length,
-          sub: `${snap.pqr_tickets.filter((t) => ['OPEN', 'IN_REVIEW', 'PENDING_OWNER'].includes(t.status) && new Date(t.sla_deadline) < new Date()).length} con SLA vencido`,
-          href: '/app/admin/pqr',
-          icon: (
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
-            </svg>
-          ),
-          color: 'border-l-red-400 text-red-600',
-        },
-        {
-          label: 'Áreas comunes activas',
-          value: snap.common_areas.filter((a) => a.status === 'ACTIVE').length,
-          sub: `${snap.common_areas.filter((a) => a.status === 'MAINTENANCE').length} en mantenimiento`,
-          href: '/app/admin/areas',
-          icon: (
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-          ),
-          color: 'border-l-green-400 text-green-600',
-        },
-        {
-          label: 'Propietarios pendientes',
-          value: snap.users.filter((u) => u.status === 'PENDING').length,
-          sub: 'Solicitudes de acceso sin aprobar',
-          href: '/app/core/users',
-          icon: (
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-          ),
-          color: 'border-l-orange-400 text-orange-600',
-        },
-      ]
-    : [
-        {
-          label: 'Mis unidades',
-          value: snap.ownerships.filter((o) => o.user_id === userId && o.status === 'ACTIVE').length,
-          sub: 'Unidades asignadas activas',
-          href: '/app/areas',
-          icon: (
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-            </svg>
-          ),
-          color: 'border-l-blue-400 text-blue-600',
-        },
-        {
-          label: 'Mis reservas activas',
-          value: snap.reservations.filter((r) => r.user_id === userId && r.status === 'APPROVED').length,
-          sub: `${snap.reservations.filter((r) => r.user_id === userId && (r.status === 'PENDING_DEPOSIT' || r.status === 'PENDING_APPROVAL')).length} en espera`,
-          href: '/app/reservations',
-          icon: (
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          ),
-          color: 'border-l-green-400 text-green-600',
-        },
-        {
-          label: 'Mis tickets activos',
-          value: snap.pqr_tickets.filter((t) => t.user_id === userId && !['CLOSED', 'FORCE_CLOSED'].includes(t.status)).length,
-          sub: `${snap.pqr_tickets.filter((t) => t.user_id === userId && t.status === 'PENDING_OWNER').length} esperan tu respuesta`,
-          href: '/app/pqr',
-          icon: (
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
-            </svg>
-          ),
-          color: 'border-l-amber-400 text-amber-600',
-        },
-      ]
+  const adminStats = [
+    {
+      label: 'Torres / Bloques',
+      value: '—',
+      sub: 'Unidades registradas',
+      href: '/app/core/buildings',
+      icon: <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>,
+      color: 'border-l-blue-400 text-blue-600',
+    },
+    {
+      label: 'Usuarios registrados',
+      value: '—',
+      sub: 'Pendientes de aprobación',
+      href: '/app/core/users',
+      icon: <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>,
+      color: 'border-l-indigo-400 text-indigo-600',
+    },
+    {
+      label: 'Reservas pendientes',
+      value: '—',
+      sub: 'Requieren revisión o confirmación',
+      href: '/app/admin/reservations',
+      icon: <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>,
+      color: 'border-l-amber-400 text-amber-600',
+    },
+    {
+      label: 'Tickets abiertos',
+      value: '—',
+      sub: 'Con SLA activo',
+      href: '/app/admin/pqr',
+      icon: <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" /></svg>,
+      color: 'border-l-red-400 text-red-600',
+    },
+    {
+      label: 'Áreas comunes activas',
+      value: '—',
+      sub: 'En mantenimiento',
+      href: '/app/admin/areas',
+      icon: <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>,
+      color: 'border-l-green-400 text-green-600',
+    },
+    {
+      label: 'Propietarios pendientes',
+      value: '—',
+      sub: 'Solicitudes sin aprobar',
+      href: '/app/core/users',
+      icon: <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>,
+      color: 'border-l-orange-400 text-orange-600',
+    },
+  ]
+
+  const ownerStats = [
+    {
+      label: 'Mis unidades',
+      value: '—',
+      sub: 'Unidades asignadas activas',
+      href: '/app/areas',
+      icon: <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>,
+      color: 'border-l-blue-400 text-blue-600',
+    },
+    {
+      label: 'Mis reservas activas',
+      value: '—',
+      sub: 'En espera de aprobación',
+      href: '/app/reservations',
+      icon: <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>,
+      color: 'border-l-green-400 text-green-600',
+    },
+    {
+      label: 'Mis tickets activos',
+      value: '—',
+      sub: 'Esperan tu respuesta',
+      href: '/app/pqr',
+      icon: <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" /></svg>,
+      color: 'border-l-amber-400 text-amber-600',
+    },
+  ]
+
+  const stats = isAdmin ? adminStats : ownerStats
 
   return (
     <div className="max-w-4xl">

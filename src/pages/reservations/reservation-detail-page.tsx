@@ -2,22 +2,22 @@ import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import type { Reservation, CommonArea } from '@/domain/types/mock-database.types'
+import type { Reservation, CommonArea } from '@/domain/types/domain.types'
 import type { SafeUser } from '@/services/auth.service'
 import { getReservations, getCommonAreas, approveReservation, rejectReservation, cancelReservation, confirmDeposit } from '@/services/reservations.service'
 import { getUsers } from '@/services/core.service'
 import { useAuthStore } from '@/stores/auth-store'
-import { db } from '@/mocks/mock-local-repository'
+
 import ReservationStatusBadge from '@/components/ui/reservation-status-badge'
 import Modal from '@/components/ui/modal'
+import PageSkeleton from '@/components/ui/page-skeleton'
 
 export default function ReservationDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const { userId } = useAuthStore()
-  const { users: dbUsers } = db.snapshot()
-  const currentUser = dbUsers.find((u) => u.id === userId)
-  const isAdmin = currentUser?.role === 'ADMIN'
+  const user = useAuthStore((s) => s.user)
+  const userId = user?.id
+  const isAdmin = user?.role === 'ADMIN'
 
   const [reservation, setReservation] = useState<Reservation | null>(null)
   const [area, setArea] = useState<CommonArea | null>(null)
@@ -41,7 +41,7 @@ export default function ReservationDetailPage() {
 
   useEffect(() => { void load() }, [load])
 
-  if (loading) return <div className="text-slate-400 py-8">Cargando...</div>
+  if (loading) return <PageSkeleton variant="detail" />
   if (!reservation) return (
     <div className="text-center py-16 text-slate-400">
       <p>Reserva no encontrada</p>

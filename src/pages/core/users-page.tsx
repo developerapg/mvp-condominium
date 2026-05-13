@@ -1,5 +1,5 @@
 ﻿import { useState, useEffect, useCallback } from 'react'
-import type { Ownership, Unit, RelationshipType } from '@/domain/types/mock-database.types'
+import type { Ownership, Unit, RelationshipType } from '@/domain/types/domain.types'
 import type { SafeUser } from '@/services/auth.service'
 import { getUsers, getOwnerships, getUnits, activateUser } from '@/services/core.service'
 import Modal from '@/components/ui/modal'
@@ -46,6 +46,7 @@ export default function UsersPage() {
   const [unitSearch, setUnitSearch] = useState('')
   const [assignments, setAssignments] = useState<UnitAssignment[]>([])
   const [approvalLoading, setApprovalLoading] = useState(false)
+  const [approvalError, setApprovalError] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -81,10 +82,17 @@ export default function UsersPage() {
 
   async function handleApprove() {
     if (!approving) return
+    setApprovalError('')
     setApprovalLoading(true)
-    await activateUser(approving.id, assignments)
-    setApprovalLoading(false); setApproving(null)
-    void load()
+    try {
+      await activateUser(approving.id, assignments)
+      setApproving(null)
+      void load()
+    } catch (err) {
+      setApprovalError(err instanceof Error ? err.message : 'Error al aprobar el usuario.')
+    } finally {
+      setApprovalLoading(false)
+    }
   }
 
   const filteredUnitsForApproval = units.filter((u) =>
@@ -344,6 +352,10 @@ export default function UsersPage() {
                 : <p className="text-xs text-red-500 mt-1.5">Debes asignar al menos una unidad para aprobar</p>
               }
             </div>
+
+            {approvalError && (
+              <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{approvalError}</p>
+            )}
 
             <div className="flex gap-3 pt-1">
               <button onClick={() => setApproving(null)}

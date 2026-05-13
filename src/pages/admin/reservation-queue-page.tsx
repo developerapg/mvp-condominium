@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import type { Reservation, CommonArea } from '@/domain/types/mock-database.types'
+import type { Reservation, CommonArea } from '@/domain/types/domain.types'
 import type { SafeUser } from '@/services/auth.service'
 import { getReservations, getCommonAreas, approveReservation, rejectReservation } from '@/services/reservations.service'
 import { getUsers } from '@/services/core.service'
@@ -32,7 +32,7 @@ const statusBorder: Record<string, string> = {
 }
 
 export default function ReservationQueuePage() {
-  const adminId = useAuthStore((s) => s.userId)!
+  const adminId = useAuthStore((s) => s.user?.id)!
   const navigate = useNavigate()
 
   const [reservations, setReservations] = useState<Reservation[]>([])
@@ -46,6 +46,7 @@ export default function ReservationQueuePage() {
   const [rejectTarget, setRejectTarget] = useState<Reservation | null>(null)
   const [rejectReason, setRejectReason] = useState('')
   const [rejectError, setRejectError] = useState('')
+  const [actionError, setActionError] = useState('')
   const [filterQuery, setFilterQuery] = useState('')
 
   const load = useCallback(async () => {
@@ -62,19 +63,32 @@ export default function ReservationQueuePage() {
   const getUserName = (id: string) => users.find((u) => u.id === id)?.name ?? id
 
   async function handleApprove(id: string) {
+    setActionError('')
     setActionLoading(id)
-    await approveReservation(id, adminId)
-    setActionLoading(null)
-    void load()
+    try {
+      await approveReservation(id, adminId)
+      void load()
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Error al aprobar la reserva.')
+    } finally {
+      setActionLoading(null)
+    }
   }
 
   async function handleReject() {
     if (!rejectTarget) return
     if (!rejectReason.trim()) { setRejectError('El motivo de rechazo es obligatorio'); return }
+    setActionError('')
     setActionLoading(rejectTarget.id)
-    await rejectReservation(rejectTarget.id, rejectReason.trim())
-    setActionLoading(null); setRejectTarget(null); setRejectReason('')
-    void load()
+    try {
+      await rejectReservation(rejectTarget.id, rejectReason.trim())
+      setRejectTarget(null); setRejectReason('')
+      void load()
+    } catch (err) {
+      setRejectError(err instanceof Error ? err.message : 'Error al rechazar la reserva.')
+    } finally {
+      setActionLoading(null)
+    }
   }
 
   const pending = reservations.filter((r) => r.status === 'PENDING_APPROVAL')
@@ -201,6 +215,10 @@ export default function ReservationQueuePage() {
           </button>
         ))}
       </div>
+
+      {actionError && (
+        <p className="mb-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{actionError}</p>
+      )}
 
       {loading ? (
         <div className="space-y-3">{[1, 2, 3].map((i) => <div key={i} className="h-24 bg-slate-100 rounded-xl animate-pulse" />)}</div>

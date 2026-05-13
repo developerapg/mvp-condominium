@@ -2,7 +2,7 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import type { Building, Unit } from '@/domain/types/mock-database.types'
+import type { Building, Unit } from '@/domain/types/domain.types'
 import { getBuildings, createBuilding, deleteBuilding, getUnits } from '@/services/core.service'
 import Modal from '@/components/ui/modal'
 import { DataTable, type ColumnDef } from '@/components/ui/data-table'
@@ -35,6 +35,7 @@ export default function BuildingsPage() {
   const defaultMode = useDefaultViewMode()
   const [viewMode, setViewMode] = useState<ViewMode>(defaultMode)
   const [filterQuery, setFilterQuery] = useState('')
+  const [actionError, setActionError] = useState('')
 
   const filteredBuildings = filterQuery
     ? buildings.filter((b) => b.name.toLowerCase().includes(filterQuery.toLowerCase()) || b.id.toLowerCase().includes(filterQuery.toLowerCase()))
@@ -64,11 +65,17 @@ export default function BuildingsPage() {
 
   async function handleDelete(id: string) {
     const hasUnits = units.some((u) => u.building_id === id)
-    if (hasUnits) { alert('No se puede eliminar: el edificio tiene unidades vinculadas.'); return }
+    if (hasUnits) { setActionError('No se puede eliminar: el edificio tiene unidades vinculadas.'); return }
+    setActionError('')
     setDeletingId(id)
-    await deleteBuilding(id)
-    setDeletingId(null)
-    void load()
+    try {
+      await deleteBuilding(id)
+      void load()
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Error al eliminar el edificio.')
+    } finally {
+      setDeletingId(null)
+    }
   }
 
   const columns: ColumnDef<Building>[] = [
@@ -139,6 +146,10 @@ export default function BuildingsPage() {
           <ViewSwitcher value={viewMode} onChange={setViewMode} modes={['table', 'cards']} />
         </div>
       </div>
+
+      {actionError && (
+        <p className="mb-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{actionError}</p>
+      )}
 
       {loading ? (
         <div className="space-y-3">

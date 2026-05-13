@@ -4,11 +4,11 @@ export type RelationshipType = 'OWNER' | 'TENANT' | 'RESIDENT'
 
 export interface User {
   id: string
+  auth_id?: string
   email: string
   name: string
   role: UserRole
   status: UserStatus
-  password_plain: string
   phone?: string
   document_number?: string
   self_declared_type?: RelationshipType
@@ -106,6 +106,7 @@ export type DepositStatus = 'PENDING' | 'RECEIVED' | 'RETURNED' | 'RETAINED'
 
 export interface Reservation {
   id: string
+  reference_number?: string
   area_id: string
   unit_id: string
   user_id: string
@@ -161,6 +162,7 @@ export type PqrStatus =
 
 export interface PqrTicket {
   id: string
+  reference_number?: string
   user_id: string
   unit_id: string
   category_id: string
@@ -183,7 +185,7 @@ export type SenderRole = 'ADMIN' | 'OWNER' | 'SYSTEM'
 export interface PqrMessage {
   id: string
   ticket_id: string
-  sender_id: string
+  sender_id: string | null
   sender_role: SenderRole
   message_type: MessageType
   content: string
@@ -198,7 +200,7 @@ export interface PqrAttachment {
   message_id?: string
   filename: string
   mime_type: string
-  data_base64: string
+  storage_path: string
   created_at: string
 }
 
@@ -209,19 +211,4 @@ export interface PqrSurvey {
   rating: number
   comment?: string
   created_at: string
-}
-
-export interface MockDatabase {
-  users: User[]
-  buildings: Building[]
-  units: Unit[]
-  ownerships: Ownership[]
-  common_areas: CommonArea[]
-  reservations: Reservation[]
-  area_blocks: AreaBlock[]
-  pqr_categories: PqrCategory[]
-  pqr_tickets: PqrTicket[]
-  pqr_messages: PqrMessage[]
-  pqr_attachments: PqrAttachment[]
-  pqr_surveys: PqrSurvey[]
 }

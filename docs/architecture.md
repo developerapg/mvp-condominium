@@ -2,7 +2,7 @@
 
 ## Propósito
 
-Este documento describe la arquitectura de alto nivel del MVP de Gestión de Condominios (Propiedad Horizontal). El sistema está diseñado como una **aplicación 100% frontend con mock data en Phase 1**, evolucionar a un backend real en Phase 2.
+Este documento describe la arquitectura técnica del sistema de gestión de condominios (Propiedad Horizontal). El sistema opera como una **aplicación React con persistencia en Supabase (PostgreSQL)** desde el lado del cliente, sin backend intermedio.
 
 ---
 
@@ -13,12 +13,14 @@ Este documento describe la arquitectura de alto nivel del MVP de Gestión de Con
 | **Framework** | React 19 + TypeScript (strict) | UI moderna, type-safe |
 | **Build** | Vite 6 | Bundler rápido, HMR |
 | **Styling** | TailwindCSS 4 (`@import "tailwindcss"`) | Utility-first, responsive |
-| **State Management** | Zustand | userId en sessionStorage |
+| **State Management** | Zustand | `user: SafeUser` en memoria; sesión gestionada por Supabase Auth |
 | **Enrutamiento** | React Router v7 | Nested routes, lazy loading |
-| **Formularios** | React Hook Form + Zod | Validación stricta |
-| **Fechas** | date-fns (`es` locale) | Manipulación segura de datas |
-| **Persistencia** | localStorage | Base de datos mock |
-| **PWA** | vite-plugin-pwa + Workbox | Offline support (Phase 2) |
+| **Formularios** | React Hook Form + Zod | Validación estricta client-side |
+| **Fechas** | date-fns (`es` locale) | Manipulación segura de fechas |
+| **Base de datos** | Supabase (PostgreSQL 15) | Persistencia real con RLS |
+| **Autenticación** | Supabase Auth | Email/password, sesión persistida |
+| **Realtime** | Supabase Realtime (WebSocket) | Chat PQR en tiempo real |
+| **PWA** | vite-plugin-pwa + Workbox | Offline support |
 
 ---
 
@@ -29,159 +31,44 @@ Este documento describe la arquitectura de alto nivel del MVP de Gestión de Con
 │  Pages & Components (React)         │  UI, formularios, estado local
 │  /pages, /components                │
 ├─────────────────────────────────────┤
-│  Services (API Simulation)          │  Lógica de negocio, 200-500ms delay
-│  /services                          │
+│  Services (lógica de negocio)       │  Async, validaciones, transiciones
+│  /services/*.service.ts             │  de estado, reglas de negocio
 ├─────────────────────────────────────┤
-│  MockLocalRepository (localStorage) │  Persistencia, snapshot, mutations
-│  /mocks/mock-local-repository.ts    │
+│  Supabase Client                    │  SDK tipado, RLS enforced en server
+│  /lib/supabase.ts                   │
 ├─────────────────────────────────────┤
-│  Seed Data (JSON)                   │  Datos iniciales por módulo
-│  /mocks/data/*.json                 │
+│  Supabase (PostgreSQL + Auth)       │  Persistencia, RLS, RPCs, Realtime
+│  tablas, funciones, triggers        │
 └─────────────────────────────────────┘
 ```
 
-### Capa 1: Seed Data (JSON)
-
-**Ubicación:** `src/mocks/data/`
-
-Archivos de inicialización:
-- `buildings.json` — torres y bloques
-- `units.json` — apartamentos, parqueaderos, trasteros
-- `users.json` — admin, propietarios, arrendatarios
-- `ownerships.json` — relación unit ↔ user
-- `common-areas.json` — zonas, horarios, depósitos
-- `reservations.json` — historial de reservas
-- `area-blocks.json` — bloqueos por mantenimiento
-- `pqr-tickets.json` — tickets de soporte (Phase 2)
-
-**Carga inicial:**
-```typescript
-// En MockLocalRepository constructor:
-Object.entries(seedData).forEach(([key, value]) => {
-  localStorage.setItem(key, JSON.stringify(value))
-})
-```
-
-### Capa 2: MockLocalRepository
-
-**Ubicación:** `src/mocks/mock-local-repository.ts`
-
-Patrón singleton que:
-1. Carga seed data en localStorage al iniciar
-2. Proporciona `snapshot()` para lecturas
-3. Proporciona `update<K>()` para mutaciones
-4. Proporciona `reset()` para reiniciar todo
-
-```typescript
-const db = new MockLocalRepository()
-const snapshot = db.snapshot()  // { users: [...], buildings: [...] }
-db.updateReservations(updated)  // muta + persiste
-db.reset()                      // limpia localStorage + recarga seed
-```
-
-**Ventaja**: UI desacoplada de detalles de persistencia.
-
-### Capa 3: Services
-
-**Ubicación:** `src/services/`
-
-Módulos por dominio:
-- `auth.service.ts` — login, register, logout
-- `core.service.ts` — buildings, units, users, ownerships
-- `reservations.service.ts` — áreas, reservas, bloqueos
-- `pqr.service.ts` — tickets, mensajes (Phase 2)
-
-**Pattern:**
-```typescript
-export async function getUsers(): Promise<User[]> {
-  await mockNetworkDelay(200, 500)  // simula latencia
-  const snapshot = db.snapshot()
-  return snapshot.users
-}
-
-export async function createReservation(data): Promise<Reservation> {
-  await mockNetworkDelay(300)
-  const id = `res_${Date.now()}`
-  const reservation: Reservation = { id, ...data, status: 'PENDING_APPROVAL' }
-  db.updateReservations([...snapshot.reservations, reservation])
-  return reservation
-}
-```
-
-Todas las funciones:
-- Retornan `Promise<T>`
-- Incluyen `mockNetworkDelay()` (200-500ms)
-- Escriben al repo antes de retornar
-- Nunca lanzan excepciones (manejo client-side)
-
-### Capa 4: Pages & Components
-
-**Ubicación:** `src/pages/`, `src/components/`
-
-Estructura:
-```
-pages/
-├── login-page.tsx
-├── register-page.tsx
-├── dashboard-page.tsx
-├── core/
-│   ├── buildings-page.tsx
-│   ├── units-page.tsx
-│   ├── users-page.tsx
-│   └── unit-detail-page.tsx
-├── areas/
-│   └── areas-page.tsx
-├── reservations/
-│   ├── new-reservation-page.tsx
-│   └── my-reservations-page.tsx
-├── admin/
-│   ├── reservation-queue-page.tsx
-│   └── common-areas-admin-page.tsx
-└── profile/
-    └── profile-page.tsx (Phase 2)
-
-components/
-├── ui/
-│   ├── modal.tsx
-│   └── reservation-status-badge.tsx
-└── (otros reutilizables)
-```
-
-**Patterns:**
-- `useState` para estado local (formularios, UI)
-- `useCallback` para memos de funciones
-- `useEffect` para efectos (load en mount)
-- React Hook Form + Zod para validación
-- No Redux — Zustand para `userId` solo
+La separación de capas garantiza que los componentes nunca llaman directamente al cliente Supabase — siempre pasan por los servicios. Esto mantiene la lógica de negocio centralizada y facilita testing.
 
 ---
 
-## Flujo de Datos
+## Capa de Servicios
 
-### Lectura
+**Ubicación:** `src/services/`
 
-```
-Component
-   ↓ useEffect
-Service (async)
-   ↓ await mockNetworkDelay()
-MockLocalRepository.snapshot()
-   ↓ leer localStorage
-Retorna → setState
-```
+| Módulo | Responsabilidad |
+|---|---|
+| `auth.service.ts` | Login, registro, logout, restauración de sesión |
+| `core.service.ts` | Buildings, units, users, ownerships, activación de usuarios |
+| `reservations.service.ts` | Áreas comunes, reservaciones, bloqueos, validación de 11 restricciones |
+| `pqr.service.ts` | Tickets PQR, mensajes, transiciones de estado, encuestas CSAT |
 
-### Escritura
+Todas las funciones retornan `Promise<T>` y propagan errores mapeados a mensajes en español mediante `mapSupabaseError()` y `mapAuthError()` en `src/lib/supabase-errors.ts`.
 
-```
-Component (onClick)
-   ↓ Service.create/update()
-MockLocalRepository.update<K>()
-   ↓ localStorage.setItem()
-   ↓ re-calcula snapshot()
-Retorna → setState + refetch
-```
+---
 
-**No hay caché explícito**: Cada lectura va a localStorage (fast). Phase 2 agrega Redis + caché.
+## Capa de Infraestructura
+
+**Ubicación:** `src/lib/`
+
+| Archivo | Propósito |
+|---|---|
+| `supabase.ts` | Cliente Supabase tipado singleton (`createClient`) |
+| `supabase-errors.ts` | Mapeador de errores Postgres/Auth → mensajes en español |
 
 ---
 
@@ -192,33 +79,22 @@ Retorna → setState + refetch
 **Ubicación:** `src/stores/auth-store.ts`
 
 ```typescript
-export const useAuthStore = create<AuthStore>((set) => ({
-  userId: sessionStorage.getItem('userId') ?? null,
-  setUserId: (id: string) => {
-    sessionStorage.setItem('userId', id)
-    set({ userId: id })
-  },
-  clearUserId: () => {
-    sessionStorage.removeItem('userId')
-    set({ userId: null })
-  },
-}))
+interface AuthState {
+  user: SafeUser | null   // perfil completo del usuario autenticado
+  setUser: (u: SafeUser) => void
+  clearUser: () => void
+}
 ```
 
-**¿Por qué sessionStorage?**
-- Persiste durante la sesión (reload mantiene login)
-- Se limpia al cerrar el navegador (seguridad)
-- No expone en localStorage (menos riesgoso)
+El objeto `user` incluye `role` (`ADMIN`/`OWNER`), usado por los route guards en `App.tsx`. Zustand no persiste la sesión — Supabase Auth la gestiona en `localStorage` bajo la clave `condominium_session`.
+
+**Ubicación:** `src/stores/toast-store.ts`
+
+Sistema de notificaciones no intrusivas. `addToast({ type, message })` agrega un toast que se auto-cierra en 4.5s. Renderizado en `AppShellLayout` via `ToastContainer`.
 
 ### Local (useState)
 
-Cada página maneja su propio estado:
-- Datos cargados (users, reservations, etc.)
-- Loading/error
-- Modales abiertos/cerrados
-- Inputs de formulario
-
-**No prop-drilling**: Cada página es responsable.
+Cada página maneja su propio estado de datos, loading, errores y UI (modales, filtros). No hay prop-drilling — cada página es responsable de sus datos.
 
 ---
 
@@ -226,186 +102,134 @@ Cada página maneja su propio estado:
 
 **Ubicación:** `src/App.tsx`
 
-### Rutas Públicas
+### Inicialización de sesión
 
-```
-/login        LoginPage
-/register     RegisterPage (Phase 1)
-```
-
-### Rutas Protegidas
-
-```
-/app/*        ProtectedRoute
-  /           DashboardPage
-  /core/*     (admin only, AppShellLayout restringe nav)
-  /areas      OwnerRoute
-  /reservations/*  OwnerRoute
-  /pqr/*      OwnerRoute
-  /admin/*    AdminRoute
-  /profile    OwnerRoute (Phase 2)
-```
+Al montar `App`, se llama a `getSessionUser()` para restaurar la sesión existente de Supabase. Un listener `onAuthStateChange` sincroniza el store cuando la sesión cambia (TOKEN_REFRESHED, SIGNED_OUT).
 
 ### Guards
 
 ```typescript
-function ProtectedRoute({ children }) {
-  const userId = useAuthStore((s) => s.userId)
-  if (!userId) return <Navigate to="/login" />
-  return <>{children}</>
-}
+// ProtectedRoute — requiere usuario autenticado
+const user = useAuthStore((s) => s.user)
+if (!user) return <Navigate to="/login" />
 
-function AdminRoute({ children }) {
-  const userId = useAuthStore((s) => s.userId)
-  const user = db.snapshot().users.find((u) => u.id === userId)
-  if (user?.role !== 'ADMIN') return <Navigate to="/app" />
-  return <>{children}</>
-}
+// AdminRoute — requiere rol ADMIN
+const user = useAuthStore((s) => s.user)
+if (user?.role !== 'ADMIN') return <Navigate to="/app" />
 
-function OwnerRoute({ children }) {
-  const user = db.snapshot().users.find((u) => u.id === userId)
-  if (user?.role === 'ADMIN') return <Navigate to="/app" />
-  return <>{children}</>
-}
+// OwnerRoute — redirige admin al dashboard
+const user = useAuthStore((s) => s.user)
+if (user?.role === 'ADMIN') return <Navigate to="/app" />
 ```
 
-### Layout
+### Tabla de rutas
 
-**`AppShellLayout`** — Sidebar diferenciado por rol
-
-- **ADMIN**: ve Gestión Core, Reservaciones, Administrar zonas, PQR admin
-- **OWNER**: ve Áreas disponibles, Mis reservas, Nueva reserva, PQR propietario, Perfil
-
-Sidebar **colapsable**:
-- Expandido: 240px, texto + iconos
-- Colapsado: 80px, solo iconos
-- Transición suave
+| Path | Guard | Acceso |
+|---|---|---|
+| `/login` | — | Público |
+| `/register` | — | Público |
+| `/app/` | ProtectedRoute | Dashboard (todos los roles) |
+| `/app/core/*` | AdminRoute | Solo ADMIN |
+| `/app/admin/*` | AdminRoute | Solo ADMIN |
+| `/app/areas` | OwnerRoute | Solo OWNER |
+| `/app/reservations/*` | OwnerRoute | Solo OWNER |
+| `/app/pqr/*` | OwnerRoute | Solo OWNER |
 
 ---
 
-## Domain Types
+## Dominio Types
 
-**Ubicación:** `src/domain/types/mock-database.types.ts`
+**Ubicación:** `src/domain/types/domain.types.ts`
 
-```typescript
-export type UserRole = 'ADMIN' | 'OWNER'
-export type UserStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED'
-export type RelationshipType = 'OWNER' | 'TENANT' | 'RESIDENT'
+Tipos TypeScript que mapean directamente al esquema de Supabase. Las interfaces clave:
 
-export interface User {
-  id: string
-  email: string
-  name: string
-  role: UserRole
-  status: UserStatus
-  password_plain: string  // ⚠️ SOLO MOCK
-  phone?: string
-  document_number?: string
-  self_declared_type?: RelationshipType
-  reason?: string  // para solicitudes
-  created_at: string
-}
+- `User` — incluye `auth_id?: string`; sin `password_plain` (las credenciales las gestiona Supabase Auth)
+- `Reservation` — incluye `reference_number?: string` (generado por trigger)
+- `PqrTicket` — incluye `reference_number?: string` (generado por trigger)
+- `PqrMessage` — `sender_id: string | null` (null para mensajes de sistema)
+- `PqrAttachment` — `storage_path: string` (reemplaza `data_base64`)
 
-export interface Building {
-  id: string
-  name: string
-  type: 'TOWER' | 'BLOCK'
-  created_at: string
-}
+---
 
-export interface Unit {
-  id: string
-  building_id: string
-  identifier: string  // "101", "P-01"
-  full_name: string   // "Torre 1 - Apto 101"
-  type: 'APARTMENT' | 'PARKING' | 'STORAGE'
-  area_m2?: number
-  coefficient?: number
-  created_at: string
-}
+## Flujo de Datos
 
-export interface Ownership {
-  id: string
-  unit_id: string
-  user_id: string
-  relationship_type: RelationshipType  // el rol por unidad
-  start_date: string
-  end_date: string | null
-  status: 'ACTIVE' | 'INACTIVE'
-}
+### Lectura
 
-export interface CommonArea {
-  id: string
-  name: string
-  capacity: number
-  deposit_required: number
-  max_reservations_per_unit_monthly: number
-  cleanup_time_minutes: number
-  operating_hours: Record<DayOfWeek, "CLOSED" | string>
-  status: 'ACTIVE' | 'MAINTENANCE'
-  created_at: string
-}
+```
+Component
+   ↓ useEffect → service.get*()
+Service
+   ↓ supabase.from('table').select('*')
+Supabase (RLS verifica permisos)
+   ↓ retorna filas autorizadas
+setState → re-render
+```
 
-export interface Reservation {
-  id: string
-  area_id: string
-  unit_id: string
-  user_id: string
-  start_datetime: string
-  end_datetime: string
-  status: ReservationStatus
-  requested_at: string
-  approved_by?: string
-  rejected_reason?: string
-}
+### Escritura
 
-// ... más tipos
+```
+Component (onClick/onSubmit)
+   ↓ service.create/update/delete()
+Service (valida reglas de negocio)
+   ↓ supabase.from('table').insert/update/delete()
+Supabase (RLS verifica, ejecuta)
+   ↓ retorna registro afectado
+setState → refetch o actualización optimista
+```
+
+### Realtime (solo PQR chat)
+
+```
+pqr-detail-page monta
+   ↓ supabase.channel('pqr_messages:{ticketId}')
+      .on('postgres_changes', INSERT, filter)
+      .subscribe()
+Supabase Realtime (WebSocket)
+   ↓ nuevo INSERT en pqr_messages → evento push
+setMessages(prev => [...prev, payload.new])
+   ↓ cleanup: supabase.removeChannel(channel)
 ```
 
 ---
 
 ## Módulos Implementados
 
-### ✅ Módulo 1: Gestión Core (Buildings, Units, Users)
+### ✅ Módulo 1: Gestión Core
 
-- CRUD de torres/bloques
-- CRUD de unidades (apartamentos, parqueaderos, trasteros)
-- Listado de usuarios (activos, pendientes)
-- Flujo de aprobación con asignación de unidades
-- Validaciones por TypeScript + Zod
-
-**Docs:** `docs/modulo1-gestion-core.md`
+- CRUD de torres/bloques y unidades
+- Flujo de aprobación: PENDING → ACTIVE con asignación de unidades
+- Gestión de Ownership (OWNER / TENANT / RESIDENT por unidad)
 
 ### ✅ Módulo 2: Zonas Comunes y Reservas
 
-- Catálogo de zonas (propietarios)
-- Crear reserva con calendario de 30 minutos
-- Panel de horarios disponibles/ocupados
-- Flujo PENDING_DEPOSIT → PENDING_APPROVAL → APPROVED
-- Auto-aprobación si depósito = 0
-- Admin: aprobar/rechazar, crear bloqueos, toggle status
-- Cancelación con validación 24h
+- Catálogo de zonas con configuración granular
+- Calendario con slots de 30 minutos
+- 11 validaciones de restricciones (límites, horarios, bloqueos, capacidad)
+- Flujo de depósito y aprobación
+- Panel admin: aprobar/rechazar, crear bloqueos, configurar áreas
 
-**Docs:** `docs/modulo2-gestion-zonas-comunes-reservas.md`
+### ✅ Módulo 3: PQR
 
-### ⏳ Módulo 3: PQR (Phase 2)
-
-- Radican soporte (usuario)
-- Bidireccional chat + system events timeline
-- SLA traffic light dashboard (admin)
-- BPMN viewer (bpmn-js)
-- Rejection protocol (máx 2 rechazos → force close)
+- Radicación de tickets con categorías y SLA
+- Máquina de estados con máximo 2 rechazos → FORCE_CLOSED
+- Chat bidireccional con eventos de sistema
+- Dashboard SLA para admin
 - CSAT survey al cerrar
+- Realtime subscriptions en el chat
 
-### ⏳ Módulo 4: Comunicados (Phase 3)
+### ⏳ Módulo 4: Comunicados (Phase 3, deferred)
 
-- Broadcast messages
-- Historial
+### ⏳ Módulo 5: Mantenimientos (Phase 3, deferred)
 
-### ⏳ Módulo 5: Mantenimientos (Phase 3)
+---
 
-- Planificación
-- Solicitudes de turno
+## Seguridad
+
+La seguridad está enforced en el servidor mediante Row Level Security (RLS) de PostgreSQL. Detalles completos en [docs/database.md §7 Row Level Security](./database.md#7-row-level-security).
+
+- Un OWNER no puede leer datos de otros usuarios, independientemente de qué query envíe desde el cliente
+- La clave `anon` de Supabase (expuesta en el frontend) solo puede operar dentro de los permisos definidos por RLS
+- La clave `service_role` nunca va al frontend
 
 ---
 
@@ -418,80 +242,45 @@ export interface Reservation {
 | Archivos | kebab-case | `reservation-status-badge.tsx` |
 | Variables/funciones | camelCase | `handleSubmit()`, `userId` |
 | Tipos/Interfaces | PascalCase | `User`, `CommonArea` |
-| IDs generados | `{prefix}_{timestamp}` | `res_1702500000000` |
-| Constantes | UPPER_SNAKE_CASE | `DAY_KEYS`, `CLEANUP_MINUTES` |
+| IDs (nuevos registros) | UUID generado por Postgres | `550e8400-e29b-41d4-a716...` |
+| Reference numbers | `{PREFIX}-{YYYY}-{NNN}` | `PQR-2026-001`, `RES-2026-0042` |
+| Constantes | UPPER_SNAKE_CASE | `DAY_KEYS` |
 
 ### Patrones React
 
-- **Custom hooks**: `use*` prefix
-- **Componentes puros**: props, no useState globales
-- **Renderizado condicional**: `{condition && <Component />}`
-- **Listas**: siempre `key` estable (nunca index)
-- **Estilos**: Tailwind inline (no CSS modules)
+- `useState` para estado local (formularios, UI, datos de página)
+- `useCallback` + `useEffect` para carga inicial de datos
+- React Hook Form + Zod para validación de formularios
+- Zustand solo para estado global (`user`, `toasts`)
+- Errores de servidor: inline en el formulario o página (no `alert()`)
+- Loading: `PageSkeleton` (carga inicial) o spinner inline en botón (mutaciones)
 
 ### TypeScript
 
 - **strict: true** en `tsconfig.json`
 - **No `any`** — usar `unknown` o tipos concretos
-- **Inferencia de tipos**: dejar que TS infiera cuando sea obvio
 - **Type imports**: `import type { User } from '@/...'`
+- Los tipos de dominio en `src/domain/types/domain.types.ts` mapean 1:1 al esquema de Supabase
 
 ---
 
-## Base de Datos Mock (localStorage)
+## Archivos Clave
 
-### Estructura
-
-```json
-{
-  "buildings": [{...}],
-  "units": [{...}],
-  "users": [{...}],
-  "ownerships": [{...}],
-  "common_areas": [{...}],
-  "reservations": [{...}],
-  "area_blocks": [{...}]
-}
-```
-
-### Inicialización
-
-Al abrir la app:
-1. MockLocalRepository checks localStorage
-2. Si vacío, carga seedData (JSON imports)
-3. Si existe, usa lo que hay
-
-### Reset
-
-Botón "Reiniciar data de prueba" (admin):
-```typescript
-db.reset()  // limpia localStorage, recarga seed
-clearUserId()
-navigate('/login')
-```
-
----
-
-## Seguridad (Importante)
-
-### Fase 1 (Mock) — Consideraciones
-
-⚠️ **NO es producción**. Para demostración únicamente.
-
-- **Contraseña en localStorage**: Obvio que es inseguro. Mock only.
-- **Tokens en sessionStorage**: Fake. Phase 2 usa JWT httpOnly cookies.
-- **HTTPS obligatorio**: Phase 2 lo requiere.
-- **CORS**: Phase 2 configura headers.
-- **Input sanitization**: Zod valida tipos; React escapa auto.
-
-### Fase 2 (Backend Real)
-
-- JWT en httpOnly cookies
-- BCRYPT para hashing
-- HTTPS obligatorio
-- Rate limiting
-- CSRF tokens
-- SQL parameterized queries (Prisma)
+| Ruta | Propósito |
+|------|----------|
+| `src/App.tsx` | Rutas, guards, inicialización de sesión |
+| `src/layouts/app-shell-layout.tsx` | Layout principal, sidebar, ToastContainer |
+| `src/stores/auth-store.ts` | Estado global del usuario autenticado |
+| `src/stores/toast-store.ts` | Sistema de notificaciones |
+| `src/lib/supabase.ts` | Cliente Supabase singleton |
+| `src/lib/supabase-errors.ts` | Mapeador de errores Postgres → español |
+| `src/services/` | Lógica de negocio y acceso a datos |
+| `src/domain/types/domain.types.ts` | Tipos TypeScript del dominio |
+| `src/pages/` | Páginas por módulo |
+| `src/components/` | Componentes reutilizables |
+| `supabase/migrations/` | Scripts SQL del esquema |
+| `supabase/seed/` | Datos iniciales |
+| `docs/database.md` | Documentación completa del esquema |
 
 ---
 
@@ -503,17 +292,18 @@ navigate('/login')
 git clone <repo>
 cd mvp-condominium
 npm install
+# Configurar .env.local con VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY
+# Ver supabase/SETUP.md para instrucciones completas
 npm run dev
 ```
 
-Abre http://localhost:5173
+### Credenciales
 
-### Credenciales de Demo
+| Email | Contraseña | Rol |
+|-------|-----------|-----|
+| admin@condominio.com | admin123 | ADMIN |
 
-| Email | Contraseña | Rol | Acceso |
-|-------|-----------|-----|--------|
-| admin@condominio.com | admin123 | ADMIN | Core, admin/*, pqr admin |
-| juan.perez@email.com | owner123 | OWNER | areas, reservations, pqr owner |
+Los usuarios OWNER se crean mediante el flujo de registro en la app.
 
 ### Comandos
 
@@ -526,46 +316,8 @@ npm run preview   # Previsualizar build
 
 ---
 
-## Roadmap Phase 2
+## Versión
 
-- [ ] Backend Node.js/Express + PostgreSQL
-- [ ] Migración de servicios (REST / GraphQL)
-- [ ] Pasarela de pago integrada
-- [ ] Email notifications
-- [ ] Sistema de permisos granular (roles + permissions)
-- [ ] Auditoría de cambios
-- [ ] Reportes avanzados
-- [ ] PWA offline support mejorado
-
----
-
-## Archivos Clave
-
-| Ruta | Propósito |
-|------|----------|
-| `src/App.tsx` | Rutas principales + guards |
-| `src/layouts/app-shell-layout.tsx` | Sidebar + layout |
-| `src/stores/auth-store.ts` | Estado global (userId) |
-| `src/mocks/mock-local-repository.ts` | Persistencia |
-| `src/services/` | API simulation |
-| `src/domain/types/` | Domain types TypeScript |
-| `src/pages/` | Páginas por módulo |
-| `src/components/` | Componentes reutilizables |
-| `docs/` | Especificaciones |
-
----
-
-## Autor & Versión
-
-**Versión**: 1.0  
-**Fecha**: 2026-04-25  
-**MVP Condominium**  
-**Phase**: 1 (Frontend Mock)
-
----
-
-## Notas Finales
-
-Este MVP demuestra el flujo completo de una solución web para gestión de condominios. La arquitectura está diseñada para **transicionarse fácilmente a un backend real** sin cambios en la capa de presentación.
-
-El code es limpio, type-safe, y prioriza **experiencia de usuario** sobre complejidad innecesaria.
+**Versión**: 2.0 (Supabase)  
+**Fecha**: 2026-05-13  
+**Phase**: 1.5 — Frontend con persistencia Supabase (client-side only)

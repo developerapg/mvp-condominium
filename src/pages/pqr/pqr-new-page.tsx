@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getCategories, createTicket } from '@/services/pqr.service'
+import { getOwnerships } from '@/services/core.service'
 import { useAuthStore } from '@/stores/auth-store'
-import { db } from '@/mocks/mock-local-repository'
-import type { PqrCategory } from '@/domain/types/mock-database.types'
+
+import type { PqrCategory } from '@/domain/types/domain.types'
 
 const PRIORITY_BADGE: Record<string, string> = {
   CRITICAL: 'bg-red-100 text-red-700',
@@ -15,9 +16,8 @@ const PRIORITY_LABEL: Record<string, string> = { CRITICAL: 'Crítica', HIGH: 'Al
 
 export default function PqrNewPage() {
   const navigate = useNavigate()
-  const userId = useAuthStore((s) => s.userId)
-  const ownership = userId ? db.snapshot().ownerships.find((o) => o.user_id === userId && o.status === 'ACTIVE') : null
-  const userUnit = ownership?.unit_id
+  const userId = useAuthStore((s) => s.user?.id)
+  const [userUnit, setUserUnit] = useState<string | null>(null)
 
   const [categories, setCategories] = useState<PqrCategory[]>([])
   const [loading, setLoading] = useState(true)
@@ -29,10 +29,13 @@ export default function PqrNewPage() {
 
   useEffect(() => {
     void (async () => {
-      setCategories(await getCategories())
+      const [cats, ownerships] = await Promise.all([getCategories(), getOwnerships()])
+      setCategories(cats)
+      const active = ownerships.find((o) => o.user_id === userId && o.status === 'ACTIVE')
+      setUserUnit(active?.unit_id ?? null)
       setLoading(false)
     })()
-  }, [])
+  }, [userId])
 
   const selectedCat = categories.find((c) => c.id === categoryId)
 

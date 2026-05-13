@@ -6,7 +6,7 @@ import SlaIndicator from '@/components/ui/sla-indicator'
 import { DataTable, type ColumnDef } from '@/components/ui/data-table'
 import { ViewSwitcher, type ViewMode } from '@/components/ui/view-switcher'
 import { useDefaultViewMode } from '@/hooks/use-default-view-mode'
-import type { PqrTicket, PqrCategory, PqrStatus } from '@/domain/types/mock-database.types'
+import type { PqrTicket, PqrCategory, PqrStatus } from '@/domain/types/domain.types'
 
 type StatusFilter = 'all' | 'open' | 'pending_owner' | 'closed'
 

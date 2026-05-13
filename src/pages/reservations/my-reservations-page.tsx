@@ -2,10 +2,11 @@
 import { useNavigate } from 'react-router-dom'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import type { Reservation, CommonArea } from '@/domain/types/mock-database.types'
+import type { Reservation, CommonArea } from '@/domain/types/domain.types'
 import { getReservations, getCommonAreas, confirmDeposit, cancelReservation } from '@/services/reservations.service'
 import { useAuthStore } from '@/stores/auth-store'
 import ReservationStatusBadge from '@/components/ui/reservation-status-badge'
+import PageSkeleton from '@/components/ui/page-skeleton'
 import Modal from '@/components/ui/modal'
 import { DataTable, type ColumnDef } from '@/components/ui/data-table'
 import { ViewSwitcher, type ViewMode } from '@/components/ui/view-switcher'
@@ -22,7 +23,7 @@ const statusBorder: Record<string, string> = {
 }
 
 export default function MyReservationsPage() {
-  const userId = useAuthStore((s) => s.userId)!
+  const userId = useAuthStore((s) => s.user?.id)!
   const navigate = useNavigate()
 
   const [reservations, setReservations] = useState<Reservation[]>([])
@@ -142,7 +143,7 @@ export default function MyReservationsPage() {
     },
   ]
 
-  if (loading) return <div className="text-slate-400 py-8">Cargando...</div>
+  if (loading) return <PageSkeleton rows={5} />
 
   const filteredReservations = filterQuery
     ? reservations.filter((r) =>

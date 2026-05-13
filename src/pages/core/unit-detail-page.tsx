@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import type { Unit, Building, Ownership, RelationshipType } from '@/domain/types/mock-database.types'
+import type { Unit, Building, Ownership, RelationshipType } from '@/domain/types/domain.types'
 import type { SafeUser } from '@/services/auth.service'
 import { getUnits, getBuildings, getOwnerships, getUsers } from '@/services/core.service'
 

@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuthStore } from '@/stores/auth-store'
-import { db } from '@/mocks/mock-local-repository'
+import { getSessionUser } from '@/services/auth.service'
+import { supabase } from '@/lib/supabase'
 import AppShellLayout from '@/layouts/app-shell-layout'
 import LoginPage from '@/pages/login-page'
 import RegisterPage from '@/pages/register-page'
@@ -22,26 +24,59 @@ import PqrAdminDashboard from '@/pages/admin/pqr-admin-dashboard'
 import PqrAdminDetail from '@/pages/admin/pqr-admin-detail'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const userId = useAuthStore((s) => s.userId)
-  if (!userId) return <Navigate to="/login" replace />
+  const user = useAuthStore((s) => s.user)
+  if (!user) return <Navigate to="/login" replace />
   return <>{children}</>
 }
 
 function AdminRoute({ children }: { children: React.ReactNode }) {
-  const userId = useAuthStore((s) => s.userId)
-  const user = db.snapshot().users.find((u) => u.id === userId)
+  const user = useAuthStore((s) => s.user)
   if (user?.role !== 'ADMIN') return <Navigate to="/app" replace />
   return <>{children}</>
 }
 
 function OwnerRoute({ children }: { children: React.ReactNode }) {
-  const userId = useAuthStore((s) => s.userId)
-  const user = db.snapshot().users.find((u) => u.id === userId)
+  const user = useAuthStore((s) => s.user)
   if (user?.role === 'ADMIN') return <Navigate to="/app" replace />
   return <>{children}</>
 }
 
 export default function App() {
+  const { setUser, clearUser } = useAuthStore()
+  const [booting, setBooting] = useState(true)
+
+  useEffect(() => {
+    // Restaurar sesión existente al recargar la página
+    getSessionUser().then((profile) => {
+      if (profile) setUser(profile)
+      setBooting(false)
+    })
+
+    // Sincronizar store cuando Supabase Auth cambia de estado
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        if (event === 'SIGNED_OUT' || !session) {
+          clearUser()
+          return
+        }
+        if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+          const profile = await getSessionUser()
+          if (profile) setUser(profile)
+        }
+      }
+    )
+
+    return () => subscription.unsubscribe()
+  }, [setUser, clearUser])
+
+  if (booting) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="text-slate-400 text-sm">Cargando...</div>
+      </div>
+    )
+  }
+
   return (
     <BrowserRouter>
       <Routes>

@@ -1,37 +1,34 @@
 import { useState, useEffect } from 'react'
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/stores/auth-store'
-import { db } from '@/mocks/mock-local-repository'
+import { logout } from '@/services/auth.service'
 import { getUnreadCount } from '@/services/pqr.service'
 import AppBanner from '@/components/layout/app-banner'
 import AppFooter from '@/components/layout/app-footer'
+import ToastContainer from '@/components/ui/toast-container'
 
 export default function AppShellLayout() {
-  const { userId, clearUserId } = useAuthStore()
+  const { user, clearUser } = useAuthStore()
   const navigate = useNavigate()
-  const { users } = db.snapshot()
-  const user = users.find((u) => u.id === userId)
   const [menuOpen, setMenuOpen] = useState(false)
   const [unreadPqrCount, setUnreadPqrCount] = useState(0)
 
   useEffect(() => {
-    if (!userId || !user) return
+    if (!user) return
     void (async () => {
-      const count = await getUnreadCount(userId, user.role)
+      const count = await getUnreadCount(user.id, user.role)
       setUnreadPqrCount(count)
     })()
-  }, [userId, user])
+  }, [user])
 
-  function handleLogout() {
-    clearUserId()
+  async function handleLogout() {
+    await logout()
+    clearUser()
     navigate('/login')
   }
 
   function handleReset() {
-    if (!window.confirm('¿Reiniciar toda la data de prueba? Se perderán los cambios realizados en esta sesión.')) return
-    db.reset()
-    clearUserId()
-    window.location.href = '/login'
+    window.alert('La función de reinicio estará disponible en el panel de administración.')
   }
 
   function closeMenu() {
@@ -200,6 +197,7 @@ export default function AppShellLayout() {
         <Outlet />
       </main>
       <AppFooter />
+      <ToastContainer />
     </div>
   )
 }

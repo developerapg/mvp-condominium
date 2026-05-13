@@ -8,12 +8,12 @@ import { useAuthStore } from '@/stores/auth-store'
 import PqrStatusBadge from '@/components/ui/pqr-status-badge'
 import SlaIndicator from '@/components/ui/sla-indicator'
 import Modal from '@/components/ui/modal'
-import type { PqrTicket, PqrMessage } from '@/domain/types/mock-database.types'
+import type { PqrTicket, PqrMessage } from '@/domain/types/domain.types'
 
 export default function PqrAdminDetail() {
   const { ticketId } = useParams<{ ticketId: string }>()
   const navigate = useNavigate()
-  const userId = useAuthStore((s) => s.userId)
+  const userId = useAuthStore((s) => s.user?.id)
 
   const [ticket, setTicket] = useState<PqrTicket | null>(null)
   const [messages, setMessages] = useState<PqrMessage[]>([])

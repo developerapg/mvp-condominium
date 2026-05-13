@@ -8,7 +8,7 @@ import { DataTable, type ColumnDef } from '@/components/ui/data-table'
 import { ViewSwitcher, type ViewMode } from '@/components/ui/view-switcher'
 import { useDefaultViewMode } from '@/hooks/use-default-view-mode'
 import FabButton from '@/components/ui/fab-button'
-import type { PqrTicket, PqrCategory, PqrStatus } from '@/domain/types/mock-database.types'
+import type { PqrTicket, PqrCategory, PqrStatus } from '@/domain/types/domain.types'
 
 type FilterTab = 'open' | 'pending_owner' | 'closed' | 'all'
 
@@ -38,7 +38,7 @@ const PRIORITY_BADGE: Record<string, string> = {
 
 export default function PqrListPage() {
   const navigate = useNavigate()
-  const userId = useAuthStore((s) => s.userId)
+  const userId = useAuthStore((s) => s.user?.id)
 
   const [tickets, setTickets] = useState<PqrTicket[]>([])
   const [categories, setCategories] = useState<PqrCategory[]>([])

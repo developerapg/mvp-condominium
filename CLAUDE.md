@@ -4,25 +4,25 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**Condominium System MVP** — A PWA for managing residential condominiums (propiedad horizontal). Phase 1 is a 100% frontend app with mock data; no backend required. Phase 2 adds a Node.js/Express + PostgreSQL backend.
+**Condominium System MVP** — A PWA for managing residential condominiums (propiedad horizontal). The app uses React 19 + TypeScript with Supabase as the client-side database (no Node.js backend). Authentication, persistence, RLS security, and Realtime are all handled by Supabase directly from the browser.
 
-## Planned Stack
+## Stack
 
 | Layer | Technology |
 |---|---|
 | Framework | React 19 + TypeScript (strict) |
-| Build | Vite |
+| Build | Vite 6 |
 | Styling | TailwindCSS 4 (mobile-first) |
-| State | Zustand (userId in sessionStorage; full DB in localStorage) |
-| Routing | React Router v6 |
+| State | Zustand (`user: SafeUser` in memory; session via Supabase Auth) |
+| Routing | React Router v7 |
 | Forms | React Hook Form + Zod |
 | Dates | date-fns |
-| BPMN viewer | bpmn-js |
+| Database | Supabase (PostgreSQL 15) — client-side SDK with RLS |
+| Auth | Supabase Auth (email/password) |
+| Realtime | Supabase Realtime WebSocket (PQR chat) |
 | PWA | vite-plugin-pwa + Workbox |
 
 ## Commands
-
-Once the project is scaffolded with Vite:
 
 ```bash
 npm run dev        # Start dev server
@@ -33,53 +33,87 @@ npm run preview    # Preview production build
 
 ## Architecture
 
-### Mock Data Layer (Phase 1)
+### Three-Layer Pattern
 
-All persistence is client-side. The mock layer has three sub-layers:
+```
+Pages/Components → Services → Supabase Client → Supabase (PostgreSQL + Auth)
+```
 
-1. **Seed data** — JSON files in `src/mocks/data/` (buildings, units, users, reservations, pqr_tickets, etc.)
-2. **Repository** — `MockLocalRepository` wraps `localStorage`, providing typed snapshots and mutations
-3. **Services** — Four service modules (`auth`, `core`, `reservations`, `pqr`) that simulate API calls with 200–500ms artificial delay via a `mockNetworkDelay` utility
+Components **never** call Supabase directly — always through services in `src/services/`.
 
-When Phase 2 arrives, only the service imports change — the component and page code stays the same.
+### Services
+
+Four service modules in `src/services/`:
+- `auth.service.ts` — login, register, logout, session restore (`getSessionUser`)
+- `core.service.ts` — buildings, units, users, ownerships, `activateUser`
+- `reservations.service.ts` — common areas, reservations, area blocks, 11 constraint validations, `getOccupancy` RPC
+- `pqr.service.ts` — tickets, categories, messages, state machine transitions, CSAT surveys
+
+### Supabase Infrastructure
+
+- `src/lib/supabase.ts` — typed singleton client
+- `src/lib/supabase-errors.ts` — Postgres/Auth error codes → Spanish messages
+- `supabase/migrations/` — 6 SQL migration files (001–006)
+- `supabase/seed/` — 3 seed files (admin user + PQR categories)
+- `supabase/000_prerequisites.sql` — run before migrations
+- `supabase/SETUP.md` — complete setup guide with step-by-step instructions
+
+### Domain Types
+
+Defined in `src/domain/types/domain.types.ts` — map 1:1 to the Supabase schema.
+
+Key differences from the old mock types:
+- `User`: no `password_plain`; has `auth_id?: string`
+- `Reservation`: has `reference_number?: string`
+- `PqrTicket`: has `reference_number?: string`
+- `PqrMessage`: `sender_id: string | null` (null for SYSTEM events)
+- `PqrAttachment`: `storage_path: string` (no `data_base64`)
 
 ### Routing & Access Control
 
-Routes live in `App.tsx`. The `/app/*` subtree is protected: if no `userId` in sessionStorage, redirect to `/login`.
+Routes in `App.tsx`. On mount: restores Supabase session via `getSessionUser()` + `onAuthStateChange` listener.
 
 | Path | Access |
 |---|---|
-| `/login` | Public |
-| `/app/` | Dashboard (all roles) |
-| `/app/core/*` | Admin only |
-| `/app/admin/*` | Admin only |
-| `/app/areas`, `/app/reservations/*`, `/app/pqr/*`, `/app/profile` | All roles |
+| `/login`, `/register` | Public |
+| `/app/` | All authenticated users |
+| `/app/core/*`, `/app/admin/*` | ADMIN only |
+| `/app/areas`, `/app/reservations/*`, `/app/pqr/*` | OWNER only |
 
-`AppShellLayout` renders a role-aware sidebar based on `user.role` (`ADMIN` | `OWNER`).
+Route guards read `user.role` from `useAuthStore((s) => s.user)` — no direct DB calls from `App.tsx`.
 
-### Domain Entities
+### State Management
 
-Core types defined in `src/domain/types/mock-database.types.ts`:
-- `User` (role: ADMIN | OWNER)
-- `Building` (type: TOWER | BLOCK), `Unit` (type: APARTMENT | PARKING | STORAGE), `Ownership`
-- `CommonArea` (operating hours per weekday, deposit), `Reservation`, `AreaBlock`
-- `PqrTicket` (SLA tracking, rejection count ≤ 2), `PqrMessage` (USER_MESSAGE | SYSTEM_EVENT), `PqrAttachment` (base64), `PqrSurvey` (CSAT)
+- `useAuthStore` — `user: SafeUser | null` (set on login, cleared on logout)
+- `useToastStore` — `addToast({ type, message })` for non-intrusive feedback (replaces `alert()`)
+- Page-level `useState` for loaded data, loading flags, modals
 
-### Modules
+## Database
+
+Full schema documentation in [`docs/database.md`](./docs/database.md).  
+Setup instructions in [`supabase/SETUP.md`](./supabase/SETUP.md).
+
+Key concepts:
+- RLS enforced on all 12 tables — server-side security, not client-side filtering
+- `get_occupancy(area_id, start_dt, end_dt)` RPC for SHARED_CAPPED capacity validation
+- `reset_database()` RPC for admin data reset (preserves admin user and PQR categories)
+- `reference_number` generated by Postgres triggers: `PQR-{YYYY}-{NNN}` and `RES-{YYYY}-{NNNN}`
+
+## Modules
 
 1. **Core** — Buildings, Units, Users, Ownership links (Admin CRUD)
-2. **Zonas Comunes** — Common area catalog, reservation calendar, deposit lifecycle, maintenance blocks
-3. **PQR** — Support tickets with BPMN process visualization, SLA traffic-light dashboard, bidirectional chat + system events timeline, CSAT survey on close
+2. **Zonas Comunes** — Common area catalog, reservation calendar, deposit lifecycle, 11 constraint validations
+3. **PQR** — Support tickets, SLA tracking, bidirectional chat with Realtime, CSAT survey on close
 4. **Comunicados** (Phase 3, deferred)
 5. **Mantenimientos** (Phase 3, deferred)
 
 ## Naming Conventions
 
-From `.cursor/rules/`:
-- Files: `kebab-case` (e.g., `reservations-mock.service.ts`)
+- Files: `kebab-case` (e.g., `reservation-status-badge.tsx`)
 - Variables/methods: `camelCase`
 - Classes/interfaces: `PascalCase`
-- One responsibility per method/class; prefer composition over inheritance
+- New record IDs: UUID generated by Postgres (`gen_random_uuid()::TEXT`)
+- Reference numbers: `PQR-YYYY-NNN`, `RES-YYYY-NNNN`
 
 ## TypeScript Config
 
@@ -88,7 +122,7 @@ From `.cursor/rules/`:
 
 ## Design Guidelines
 
-Visual design decisions, component patterns (tables, cards, view switcher), color palette by state, icon conventions, and mock data rules are documented in [`DESIGN_GUIDELINES.md`](./DESIGN_GUIDELINES.md). **Always read it before creating or modifying UI components.**
+Visual design decisions, component patterns (tables, cards, view switcher, skeletons, toasts), color palette by state, and icon conventions are documented in [`DESIGN_GUIDELINES.md`](./DESIGN_GUIDELINES.md). **Always read it before creating or modifying UI components.**
 
 ## Business Rules
 
@@ -96,18 +130,18 @@ All validated business rules (per module and role) are documented in [`BUSINESS_
 
 ## Documentation Structure
 
-All project documentation lives in `docs/`. Key files:
-
 | File | Purpose |
 |------|---------|
 | [`docs/INDEX.md`](./docs/INDEX.md) | Master index — start here |
 | [`docs/architecture.md`](./docs/architecture.md) | Technical architecture, 3-layer pattern, routing |
+| [`docs/database.md`](./docs/database.md) | Database schema, RLS, RPCs, triggers |
+| [`supabase/SETUP.md`](./supabase/SETUP.md) | Step-by-step Supabase setup guide |
 | [`docs/modules/module-01-core.md`](./docs/modules/module-01-core.md) | Module 1: buildings, units, users, ownership |
 | [`docs/modules/module-02-areas.md`](./docs/modules/module-02-areas.md) | Module 2: common areas, reservations, deposits |
 | [`docs/modules/module-03-pqr.md`](./docs/modules/module-03-pqr.md) | Module 3: PQR tickets, SLA, BPMN flow |
-| [`docs/phase2-backend-guide.md`](./docs/phase2-backend-guide.md) | Phase 2 migration guide (Node.js + PostgreSQL) |
+| [`docs/phase2-backend-guide.md`](./docs/phase2-backend-guide.md) | Phase 2 migration guide |
 | [`docs/changelog/CHANGELOG.md`](./docs/changelog/CHANGELOG.md) | Change history with full traceability |
 
 ## Documentation Sync
 
-After completing any implementation task, activate the `doc-sync` skill (`.claude/skills/doc-sync/SKILL.md`) to identify which docs need updating. The rule: **if you changed business logic → update `BUSINESS_RULES.md`; if you changed UI patterns → update `DESIGN_GUIDELINES.md`; if you changed a module flow → update the corresponding `docs/modules/module-0X.md`. Always add an entry to `CHANGELOG.md`.**
+After completing any implementation task, activate the `doc-sync` skill (`.claude/skills/doc-sync/SKILL.md`) to identify which docs need updating. The rule: **if you changed business logic → update `BUSINESS_RULES.md`; if you changed UI patterns → update `DESIGN_GUIDELINES.md`; if you changed a module flow → update the corresponding `docs/modules/module-0X.md`; if you changed the DB schema → update `docs/database.md`. Always add an entry to `CHANGELOG.md`.**

@@ -1,4 +1,4 @@
-import type { PqrStatus } from '@/domain/types/mock-database.types'
+import type { PqrStatus } from '@/domain/types/domain.types'
 
 interface PqrStatusBadgeProps {
   status: PqrStatus

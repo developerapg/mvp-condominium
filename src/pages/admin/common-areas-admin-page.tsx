@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import type { CommonArea, AreaBlock, FieldDefinition, ApprovalMode, ConcurrentMode } from '@/domain/types/mock-database.types'
+import type { CommonArea, AreaBlock, FieldDefinition, ApprovalMode, ConcurrentMode } from '@/domain/types/domain.types'
 import {
   getCommonAreas, getAreaBlocks, updateCommonAreaStatus,
   createAreaBlock, deleteAreaBlock, updateCommonArea, createCommonArea,
@@ -12,7 +12,7 @@ import Drawer from '@/components/ui/drawer'
 import FabButton from '@/components/ui/fab-button'
 
 export default function CommonAreasAdminPage() {
-  const adminId = useAuthStore((s) => s.userId)!
+  const adminId = useAuthStore((s) => s.user?.id)!
 
   const [areas, setAreas] = useState<CommonArea[]>([])
   const [blocks, setBlocks] = useState<AreaBlock[]>([])

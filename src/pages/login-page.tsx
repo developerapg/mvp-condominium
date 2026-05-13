@@ -15,7 +15,7 @@ type FormData = z.infer<typeof schema>
 
 export default function LoginPage() {
   const navigate = useNavigate()
-  const setUserId = useAuthStore((s) => s.setUserId)
+  const setUser = useAuthStore((s) => s.setUser)
   const [serverError, setServerError] = useState('')
 
   const {
@@ -28,7 +28,7 @@ export default function LoginPage() {
     setServerError('')
     try {
       const user = await login(data.email, data.password)
-      setUserId(user.id)
+      setUser(user)
       navigate('/app')
     } catch (err) {
       setServerError(err instanceof Error ? err.message : 'Error de autenticación')

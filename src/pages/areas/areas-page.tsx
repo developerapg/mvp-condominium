@@ -1,6 +1,6 @@
 ﻿import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import type { CommonArea } from '@/domain/types/mock-database.types'
+import type { CommonArea } from '@/domain/types/domain.types'
 import { getCommonAreas } from '@/services/reservations.service'
 import { DataTable, type ColumnDef } from '@/components/ui/data-table'
 import { ViewSwitcher, type ViewMode } from '@/components/ui/view-switcher'

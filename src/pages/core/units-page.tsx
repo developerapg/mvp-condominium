@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import type { Building, Unit } from '@/domain/types/mock-database.types'
+import type { Building, Unit } from '@/domain/types/domain.types'
 import { getBuildings, getUnits, createUnit, deleteUnit } from '@/services/core.service'
 import Modal from '@/components/ui/modal'
 import { DataTable, type ColumnDef } from '@/components/ui/data-table'
@@ -51,6 +51,7 @@ export default function UnitsPage() {
   const defaultMode = useDefaultViewMode()
   const [viewMode, setViewMode] = useState<ViewMode>(defaultMode)
   const [filterQuery, setFilterQuery] = useState('')
+  const [actionError, setActionError] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -92,10 +93,16 @@ export default function UnitsPage() {
   }
 
   async function handleDelete(id: string) {
+    setActionError('')
     setDeletingId(id)
-    await deleteUnit(id)
-    setDeletingId(null)
-    void load()
+    try {
+      await deleteUnit(id)
+      void load()
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Error al eliminar la unidad.')
+    } finally {
+      setDeletingId(null)
+    }
   }
 
   const getBuildingName = (id: string) => buildings.find((b) => b.id === id)?.name ?? '—'
@@ -206,6 +213,10 @@ export default function UnitsPage() {
           <ViewSwitcher value={viewMode} onChange={setViewMode} modes={['table', 'cards']} />
         </div>
       </div>
+
+      {actionError && (
+        <p className="mb-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{actionError}</p>
+      )}
 
       {/* Building filter tabs */}
       <div className="mb-4 flex gap-2 overflow-x-auto pb-1">

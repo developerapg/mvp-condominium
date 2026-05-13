@@ -8,6 +8,71 @@ Tipos: `ADDED` · `CHANGED` · `FIXED` · `REMOVED` · `DECISION`
 
 ---
 
+## [Sprint 9-10] 2026-05-13 — Migración a Supabase (Phase 1.5)
+
+### Arquitectura / Infraestructura
+- **[CHANGED]** Capa de persistencia migrada de `MockLocalRepository` (localStorage) a Supabase (PostgreSQL 15) client-side. Los 4 servicios reescritos; los componentes no cambiaron.  
+  _Motivo: pasar de datos de demostración a persistencia real manteniendo la arquitectura de 3 capas._  
+  → [docs/architecture.md](../architecture.md)
+- **[ADDED]** Cliente Supabase tipado en `src/lib/supabase.ts` + mapeador de errores Postgres/Auth → español en `src/lib/supabase-errors.ts`.
+- **[REMOVED]** Directorio `src/mocks/` completo (seed JSON, MockLocalRepository, mockNetworkDelay, newId).  
+  _Motivo: reemplazado por Supabase; los datos de prueba masivos no son necesarios en producción._
+- **[CHANGED]** `src/domain/types/mock-database.types.ts` → `src/domain/types/domain.types.ts`. Eliminados `password_plain`, `MockDatabase`. Agregados `reference_number?`, `auth_id?`, `storage_path`.  
+  _Motivo: los tipos de dominio ahora mapean 1:1 al esquema real de Supabase._
+
+### Base de Datos
+- **[ADDED]** Esquema PostgreSQL completo: 6 migrations SQL en `supabase/migrations/` (enums, tablas, índices, RLS, triggers, funciones).  
+  → [docs/database.md](../database.md)
+- **[ADDED]** RLS habilitado en 12 tablas. Políticas separadas por verbo (INSERT/UPDATE/DELETE/SELECT) para evitar conflictos con `FOR ALL`.  
+  → [docs/database.md §7](../database.md#7-row-level-security)
+- **[ADDED]** RPC `get_occupancy(area_id, start_dt, end_dt)` con `SECURITY DEFINER + SET search_path = public` para validar cupo en zonas `SHARED_CAPPED` sin exponer reservaciones ajenas.  
+  → [docs/database.md §5](../database.md#5-funciones-y-rpcs)
+- **[ADDED]** RPC `reset_database()` para administradores: trunca tablas en orden FK inverso, preserva admin y categorías PQR.
+- **[ADDED]** Triggers `trg_pqr_reference` y `trg_reservation_reference` para generar `PQR-{YYYY}-{NNN}` y `RES-{YYYY}-{NNNN}` automáticamente.  
+  _Motivo: los UUIDs son opacos para el usuario; los números de referencia son legibles y citables._
+- **[ADDED]** Funciones helper `current_user_role()` y `current_app_user_id()` con `SECURITY DEFINER` para evitar recursión circular en policies RLS de `users`.  
+  _Motivo: la policy SELECT de `users` llama a `current_user_role()` que lee `users` — sin el bypass se produce un loop._
+- **[ADDED]** Seeds: `002_admin_profile.sql` (solo perfil admin) + `003_pqr_categories.sql` (catálogo). Seed de datos masivos eliminado.
+- **[ADDED]** `supabase/000_prerequisites.sql` — extensiones, permisos de schema, bloque de limpieza para re-instalación.
+- **[ADDED]** `supabase/SETUP.md` — guía paso a paso de setup con orden de ejecución, verificaciones y notas de seguridad.
+
+### Módulo Auth
+- **[CHANGED]** `auth.service.ts` reescrito: `login()` usa `supabase.auth.signInWithPassword()` + query de perfil; `register()` crea auth user + perfil; `getSessionUser()` restaura sesión al recargar.  
+  → [BUSINESS_RULES.md §Auth](../../BUSINESS_RULES.md)
+- **[CHANGED]** `auth-store.ts`: `userId: string` → `user: SafeUser | null`. Los route guards leen `user.role` directamente, sin consultar la DB.
+- **[CHANGED]** `App.tsx`: inicialización de sesión en `useEffect` con `getSessionUser()` + `onAuthStateChange`. Eliminado import de `db`.
+
+### Módulo Core
+- **[CHANGED]** `core.service.ts` reescrito: CRUD de buildings/units/users/ownerships vía Supabase. `activateUser()` con rollback explícito si falla el insert de ownerships.  
+  _Motivo: la operación de activación requiere atomicidad — si la creación de ownerships falla, el status del usuario vuelve a PENDING._
+- **[CHANGED]** `buildings-page`, `units-page`, `users-page`: error handling real con mensajes inline en lugar de `alert()`.
+
+### Módulo Reservaciones
+- **[CHANGED]** `reservations.service.ts` reescrito. `getOccupancy()` delega a RPC Postgres.
+- **[CHANGED]** `validateReservationConstraints()`: una sola query paralela carga reservaciones activas del área + bloqueos; los 11 checks JS corren sobre ese array.  
+  _Motivo: minimizar round-trips a la DB manteniendo la lógica de validación en el cliente._
+
+### Módulo PQR
+- **[CHANGED]** `pqr.service.ts` reescrito. Funciones duplicadas (`getPqrTickets`, `createPqrTicket`, etc.) eliminadas — consolidadas en versión canónica.
+- **[CHANGED]** `rejectSolution()`: lee `rejection_count` actual de DB antes de calcular el nuevo valor (evita race condition).
+- **[ADDED]** Realtime subscription en `pqr-detail-page.tsx`: WebSocket en canal `pqr_messages:{ticketId}`. Nuevos mensajes llegan sin refetch; cleanup con `removeChannel` en desmontaje.  
+  _Motivo: experiencia de chat en tiempo real para admin y propietario sin polling._
+- **[CHANGED]** `ticket.reference_number` mostrado en header y título del drawer (en lugar del UUID).
+
+### UX / Componentes
+- **[ADDED]** `src/stores/toast-store.ts` + `src/components/ui/toast-container.tsx`: sistema de toasts con auto-dismiss (4.5s), tipos success/error/warning/info. Reemplaza `alert()` en toda la app.
+- **[ADDED]** `src/components/ui/page-skeleton.tsx`: componente reutilizable con variantes `table | cards | detail` para estados de carga iniciales.
+- **[CHANGED]** `app-banner.tsx`: eliminadas estadísticas dinámicas (dependían del mock). Serán rellenadas con datos reales en siguiente iteración.
+- **[CHANGED]** `dashboard-page.tsx`: tarjetas de estadísticas muestran `—` hasta que sean conectadas a queries reales.
+
+### Documentación
+- **[ADDED]** `docs/database.md` — documentación técnica completa del esquema: 12 tablas, 15 ENUMs, 21 índices, 4 funciones, 2 triggers, matriz RLS, storage buckets, decisiones de diseño.  
+  → [docs/database.md](../database.md)
+- **[CHANGED]** `docs/architecture.md` — actualizado completamente: stack Supabase, nueva arquitectura de 3 capas, flujo de datos, Realtime.
+- **[CHANGED]** `CLAUDE.md` — actualizado: stack, estructura de archivos, referencia a `docs/database.md` y `supabase/SETUP.md`.
+
+---
+
 ## [Sprint 1-2] 2026-03-01 — Arquitectura Base y Setup
 
 ### Arquitectura / Infraestructura

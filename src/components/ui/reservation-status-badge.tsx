@@ -1,4 +1,4 @@
-import type { ReservationStatus } from '@/domain/types/mock-database.types'
+import type { ReservationStatus } from '@/domain/types/domain.types'
 
 const config: Record<ReservationStatus, { label: string; className: string }> = {
   PENDING_DEPOSIT:  { label: 'Pendiente depósito', className: 'bg-yellow-100 text-yellow-700' },
