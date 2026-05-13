@@ -271,3 +271,64 @@ Los slots se muestran como chips horizontales con scroll. Interacción en dos to
 
 - **Botón "cambiar"** — siempre visible junto al estado del rango (tanto con solo inicio como con inicio+fin fijados). Resetea `startTime`, `endTime` y el mensaje de error.
 - **Click en chip de inicio** — alternativa directa al botón "cambiar" (toggle).
+
+---
+
+## 12. Panel de Administración Inline (Zonas Comunes)
+
+Patrón para formularios complejos en contextos de administración donde el usuario necesita mantener visibilidad del listado mientras edita.
+
+### Cuándo usar cada patrón
+
+| Caso de Uso | Patrón | Razón |
+|-------------|--------|-------|
+| Editar configuración (14+ campos) | Panel inline sidebar | Escalable, contexto permanente, sticky en desktop |
+| Crear nueva entidad (6–11 campos) | Modal `size="lg"` | Acción puntual; el modal refuerza transaccionalidad |
+| Operaciones pequeñas (≤ 5 campos) | Modal `size="md"` | Lightweight, no requiere contexto adicional |
+
+### Patrón 1: Panel Inline Sidebar
+
+**Layout** (`src/pages/admin/common-areas-admin-page.tsx`):
+
+```tsx
+<div className={`grid gap-6 ${
+  configTarget ? 'grid-cols-1 lg:grid-cols-[1fr_420px]' : 'grid-cols-1'
+}`}>
+  <div className="space-y-4 min-w-0">
+    {/* Lista de áreas — siempre visible */}
+  </div>
+  {configTarget && (
+    <div className="bg-white border rounded-xl lg:sticky lg:top-6 lg:max-h-[calc(100vh-112px)] overflow-y-auto">
+      {/* Panel de configuración */}
+    </div>
+  )}
+</div>
+```
+
+**Comportamiento responsivo**:
+
+| Breakpoint | Grid | Panel |
+|-----------|------|-------|
+| `< 1024px` | `grid-cols-1` | Debajo de lista, scroll natural |
+| `≥ 1024px` | `grid-cols-[1fr_420px]` | Sticky derecho, lista scrollea por debajo |
+
+**Toggle**: click en "Config" del mismo área cierra el panel (toggle). El área activa se destaca con ring azul (`ring-2 ring-blue-500`).
+
+**Interacción**:
+1. Admin hace click en "Config" de un área → panel se abre a la derecha
+2. Área card queda destacada (ring azul)
+3. Admin puede scrollear el panel independientemente de la lista
+4. Al guardar o al hacer click en "Config" del mismo área → panel se cierra
+
+### Patrón 2: Modal Ampliado `size="lg"`
+
+**Uso**: acciones de creación con 6–11 campos.
+
+**Especificación CSS** (`src/components/ui/modal.tsx`):
+```tsx
+size === 'lg'
+  ? 'max-w-2xl max-h-[85vh] flex flex-col'  // header/footer fijos, body scrolleable
+  : 'max-w-md'                               // default
+```
+
+**Backward-compatible**: todos los modales existentes usan `size="md"` implícitamente.

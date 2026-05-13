@@ -94,7 +94,7 @@ Fuente de verdad para las reglas de negocio del sistema. **Siempre leer este arc
 | # | Regla | Validación | Rol |
 |---|-------|------------|-----|
 | R-01 | Owner debe tener al menos una titularidad (`Ownership`) activa para poder reservar. | Bloqueante | OWNER |
-| R-02 | Fechas seleccionables: solo `>= hoy`; hoy es seleccionable solo si la hora de inicio > `ahora + 1 hora`. | Bloqueante | OWNER |
+| R-02 | Fechas seleccionables: solo `>= hoy`; hoy es seleccionable solo si la hora de inicio > `ahora + 1/2 hora`. | Bloqueante | OWNER |
 | R-03 | La duración de la reserva (fin − inicio) no puede exceder `max_consecutive_hours` de la zona. | Bloqueante | OWNER |
 | R-04 | El tiempo seleccionado debe estar dentro de los horarios de operación del día correspondiente. | Bloqueante | OWNER |
 | R-05 | El rango de tiempo (inicio → fin) no puede solaparse con un `AreaBlock` activo. Un bloque solapa si `reserva.start < bloque.end AND reserva.end > bloque.start`. Esta regla se valida en tres capas: (1) visual — los chips de slot cubiertos por el bloque se muestran en ámbar y no son seleccionables; (2) selección de fin — al elegir hora de fin se rechaza cualquier rango que contenga slots bloqueados; (3) submit — `validateReservationConstraints` comprueba el solapamiento antes de persistir. Un día solo se bloquea completamente en el calendario si el bloque cubre la totalidad del horario operativo de ese día. | Bloqueante | OWNER |

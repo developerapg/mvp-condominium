@@ -93,3 +93,21 @@ Visual design decisions, component patterns (tables, cards, view switcher), colo
 ## Business Rules
 
 All validated business rules (per module and role) are documented in [`BUSINESS_RULES.md`](./BUSINESS_RULES.md). **Always read it before creating or modifying logic in any module. Rules defined there are contracts — do not override them without explicit user confirmation.**
+
+## Documentation Structure
+
+All project documentation lives in `docs/`. Key files:
+
+| File | Purpose |
+|------|---------|
+| [`docs/INDEX.md`](./docs/INDEX.md) | Master index — start here |
+| [`docs/architecture.md`](./docs/architecture.md) | Technical architecture, 3-layer pattern, routing |
+| [`docs/modules/module-01-core.md`](./docs/modules/module-01-core.md) | Module 1: buildings, units, users, ownership |
+| [`docs/modules/module-02-areas.md`](./docs/modules/module-02-areas.md) | Module 2: common areas, reservations, deposits |
+| [`docs/modules/module-03-pqr.md`](./docs/modules/module-03-pqr.md) | Module 3: PQR tickets, SLA, BPMN flow |
+| [`docs/phase2-backend-guide.md`](./docs/phase2-backend-guide.md) | Phase 2 migration guide (Node.js + PostgreSQL) |
+| [`docs/changelog/CHANGELOG.md`](./docs/changelog/CHANGELOG.md) | Change history with full traceability |
+
+## Documentation Sync
+
+After completing any implementation task, activate the `doc-sync` skill (`.claude/skills/doc-sync/SKILL.md`) to identify which docs need updating. The rule: **if you changed business logic → update `BUSINESS_RULES.md`; if you changed UI patterns → update `DESIGN_GUIDELINES.md`; if you changed a module flow → update the corresponding `docs/modules/module-0X.md`. Always add an entry to `CHANGELOG.md`.**
