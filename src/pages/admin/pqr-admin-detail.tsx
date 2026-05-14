@@ -26,11 +26,20 @@ export default function PqrAdminDetail() {
   const [showMessages, setShowMessages] = useState(false)
 
   useEffect(() => {
+    let cancelled = false
     void (async () => {
-      if (!ticketId) return
-      const [tix, msgs] = await Promise.all([getTicket(ticketId), getMessages(ticketId)])
-      setTicket(tix); setMessages(msgs); setLoading(false)
+      if (!ticketId) { setLoading(false); return }
+      try {
+        const [tix, msgs] = await Promise.all([getTicket(ticketId), getMessages(ticketId)])
+        if (cancelled) return
+        setTicket(tix); setMessages(msgs)
+      } catch {
+        // continuar con estado vacío
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     })()
+    return () => { cancelled = true }
   }, [ticketId])
 
   async function refresh() {

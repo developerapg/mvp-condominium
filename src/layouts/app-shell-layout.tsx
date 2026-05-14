@@ -15,10 +15,16 @@ export default function AppShellLayout() {
 
   useEffect(() => {
     if (!user) return
+    let cancelled = false
     void (async () => {
-      const count = await getUnreadCount(user.id, user.role)
-      setUnreadPqrCount(count)
+      try {
+        const count = await getUnreadCount(user.id, user.role)
+        if (!cancelled) setUnreadPqrCount(count)
+      } catch {
+        // badge queda en 0 si falla
+      }
     })()
+    return () => { cancelled = true }
   }, [user])
 
   async function handleLogout() {

@@ -9,7 +9,11 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
+      workbox: {
+        skipWaiting: false,
+        clientsClaim: false,
+      },
       manifest: {
         name: 'Condominium System',
         short_name: 'Condominios',

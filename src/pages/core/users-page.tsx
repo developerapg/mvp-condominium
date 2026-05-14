@@ -50,9 +50,14 @@ export default function UsersPage() {
 
   const load = useCallback(async () => {
     setLoading(true)
-    const [u, o, un] = await Promise.all([getUsers(), getOwnerships(), getUnits()])
-    setUsers(u); setOwnerships(o); setUnits(un)
-    setLoading(false)
+    try {
+      const [u, o, un] = await Promise.all([getUsers(), getOwnerships(), getUnits()])
+      setUsers(u); setOwnerships(o); setUnits(un)
+    } catch {
+      // continuar con listas vacías
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
   useEffect(() => { void load() }, [load])

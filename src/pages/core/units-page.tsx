@@ -55,10 +55,15 @@ export default function UnitsPage() {
 
   const load = useCallback(async () => {
     setLoading(true)
-    const [b, u] = await Promise.all([getBuildings(), getUnits()])
-    setBuildings(b)
-    setUnits(u)
-    setLoading(false)
+    try {
+      const [b, u] = await Promise.all([getBuildings(), getUnits()])
+      setBuildings(b)
+      setUnits(u)
+    } catch {
+      // continuar con listas vacías
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
   useEffect(() => { void load() }, [load])

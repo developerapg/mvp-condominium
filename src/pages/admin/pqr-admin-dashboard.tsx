@@ -45,12 +45,20 @@ export default function PqrAdminDashboard() {
   const [viewMode, setViewMode] = useState<ViewMode>(defaultMode)
 
   useEffect(() => {
+    let cancelled = false
     void (async () => {
-      const [tix, cats] = await Promise.all([getTickets(), getCategories()])
-      setTickets(tix.sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]))
-      setCategories(cats)
-      setLoading(false)
+      try {
+        const [tix, cats] = await Promise.all([getTickets(), getCategories()])
+        if (cancelled) return
+        setTickets(tix.sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]))
+        setCategories(cats)
+      } catch {
+        // continuar con listas vacías
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     })()
+    return () => { cancelled = true }
   }, [])
 
   const getCategoryName = (id: string) => categories.find((c) => c.id === id)?.name ?? 'Sin categoría'

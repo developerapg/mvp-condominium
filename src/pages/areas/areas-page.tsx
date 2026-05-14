@@ -96,8 +96,13 @@ export default function AreasPage() {
 
   const load = useCallback(async () => {
     setLoading(true)
-    setAreas(await getCommonAreas())
-    setLoading(false)
+    try {
+      setAreas(await getCommonAreas())
+    } catch {
+      // continuar con lista vacía
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
   useEffect(() => { void load() }, [load])

@@ -8,6 +8,22 @@ Tipos: `ADDED` · `CHANGED` · `FIXED` · `REMOVED` · `DECISION`
 
 ---
 
+## [Sprint 9-10] 2026-05-14 — Fix: Loading/Skeleton freeze
+
+### Arquitectura / Infraestructura
+- **[FIXED]** `App.tsx`: `getSessionUser()` ahora usa `.catch().finally()` en lugar de `.then()` simple. Si Supabase no responde o rechaza, `setBooting(false)` se garantiza vía `finally`, evitando que la pantalla "Cargando..." quede congelada permanentemente.  
+  _Motivo: unhandled rejection dejaba `booting = true` forever; el único recovery era borrar caché del navegador._  
+  → [docs/architecture.md §Inicialización de sesión](../architecture.md#inicialización-de-sesión)
+- **[FIXED]** 8 páginas + `AppShellLayout`: agregado `try/catch/finally` en todos los bloques de fetch de datos. `setLoading(false)` ahora se garantiza via `finally` incluso si el servicio lanza excepción, eliminando skeletons que quedaban pegados al navegar.  
+  _Motivo: sin `finally`, cualquier error en Supabase dejaba `loading = true` indefinidamente en esa ruta._  
+  Archivos: `pqr-admin-dashboard.tsx`, `pqr-admin-detail.tsx`, `pqr-list-page.tsx`, `unit-detail-page.tsx`, `areas-page.tsx`, `units-page.tsx`, `users-page.tsx`, `app-shell-layout.tsx`.
+- **[FIXED]** Páginas con `void (async () => {...})()`: agregado patrón `cancelled` flag en el cleanup del `useEffect`. Evita que callbacks de peticiones anteriores actualicen el estado de un componente desmontado al navegar rápidamente entre pantallas.  
+  _Motivo: race condition — al navegar rápido, la petición de la página anterior completaba y sobrescribía el estado de loading de la página nueva._
+- **[CHANGED]** `vite.config.ts`: PWA cambiada de `registerType: 'autoUpdate'` a `registerType: 'prompt'` con `skipWaiting: false`. El service worker ya no se activa en medio de una sesión activa.  
+  _Motivo: `autoUpdate` + `skipWaiting` implícito podía reemplazar el SW mientras peticiones estaban en vuelo, dejando estados de loading huérfanos y congelando la UI._
+
+---
+
 ## [Sprint 9-10] 2026-05-14 — Fixes UX: Nueva Reserva (móvil)
 
 ### Módulo 2 · Zonas Comunes

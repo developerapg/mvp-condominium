@@ -48,10 +48,19 @@ export default function PqrListPage() {
   const [filterQuery, setFilterQuery] = useState('')
 
   useEffect(() => {
+    let cancelled = false
     void (async () => {
-      const [tix, cats] = await Promise.all([getTickets(), getCategories()])
-      setTickets(tix); setCategories(cats); setLoading(false)
+      try {
+        const [tix, cats] = await Promise.all([getTickets(), getCategories()])
+        if (cancelled) return
+        setTickets(tix); setCategories(cats)
+      } catch {
+        // continuar con listas vacías
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     })()
+    return () => { cancelled = true }
   }, [])
 
   const getCategoryName = (id: string) => categories.find((c) => c.id === id)?.name ?? 'Sin categoría'

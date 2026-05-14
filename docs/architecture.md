@@ -104,7 +104,9 @@ Cada página maneja su propio estado de datos, loading, errores y UI (modales, f
 
 ### Inicialización de sesión
 
-Al montar `App`, se llama a `getSessionUser()` para restaurar la sesión existente de Supabase. Un listener `onAuthStateChange` sincroniza el store cuando la sesión cambia (TOKEN_REFRESHED, SIGNED_OUT).
+Al montar `App`, se llama a `getSessionUser()` para restaurar la sesión existente de Supabase. La llamada usa `.catch().finally()` para garantizar que `setBooting(false)` siempre se ejecute, incluso si Supabase no responde. Un listener `onAuthStateChange` sincroniza el store cuando la sesión cambia (TOKEN_REFRESHED, SIGNED_OUT).
+
+**Patrón de fetch en páginas:** todos los `useEffect` de carga de datos usan `try/catch/finally` con `setLoading(false)` en el bloque `finally`. Los efectos con `void (async () => {...})()` incluyen una `cancelled` flag para evitar actualizaciones de estado en componentes desmontados.
 
 ### Guards
 

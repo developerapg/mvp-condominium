@@ -47,10 +47,12 @@ export default function App() {
 
   useEffect(() => {
     // Restaurar sesión existente al recargar la página
-    getSessionUser().then((profile) => {
-      if (profile) setUser(profile)
-      setBooting(false)
-    })
+    getSessionUser()
+      .then((profile) => {
+        if (profile) setUser(profile)
+      })
+      .catch(() => { /* sesión inválida o Supabase sin respuesta — arrancar sin usuario */ })
+      .finally(() => setBooting(false))
 
     // Sincronizar store cuando Supabase Auth cambia de estado
     const { data: { subscription } } = supabase.auth.onAuthStateChange(

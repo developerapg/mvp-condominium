@@ -45,26 +45,31 @@ export default function UnitDetailPage() {
 
   const load = useCallback(async () => {
     setLoading(true)
-    const [units, buildings, ownerships, users] = await Promise.all([
-      getUnits(), getBuildings(), getOwnerships(), getUsers(),
-    ])
+    try {
+      const [units, buildings, ownerships, users] = await Promise.all([
+        getUnits(), getBuildings(), getOwnerships(), getUsers(),
+      ])
 
-    const found = units.find((u) => u.id === unitId)
-    if (!found) { setNotFound(true); setLoading(false); return }
+      const found = units.find((u) => u.id === unitId)
+      if (!found) { setNotFound(true); return }
 
-    setUnit(found)
-    setBuilding(buildings.find((b) => b.id === found.building_id) ?? null)
+      setUnit(found)
+      setBuilding(buildings.find((b) => b.id === found.building_id) ?? null)
 
-    const rows: OccupantRow[] = ownerships
-      .filter((o) => o.unit_id === unitId && o.status === 'ACTIVE')
-      .map((o) => {
-        const user = users.find((u) => u.id === o.user_id)
-        return user ? { user, ownership: o } : null
-      })
-      .filter(Boolean) as OccupantRow[]
+      const rows: OccupantRow[] = ownerships
+        .filter((o) => o.unit_id === unitId && o.status === 'ACTIVE')
+        .map((o) => {
+          const user = users.find((u) => u.id === o.user_id)
+          return user ? { user, ownership: o } : null
+        })
+        .filter(Boolean) as OccupantRow[]
 
-    setOccupants(rows)
-    setLoading(false)
+      setOccupants(rows)
+    } catch {
+      // continuar con estado vacío
+    } finally {
+      setLoading(false)
+    }
   }, [unitId])
 
   useEffect(() => { void load() }, [load])
