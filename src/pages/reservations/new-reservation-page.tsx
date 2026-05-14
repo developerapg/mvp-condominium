@@ -24,8 +24,6 @@ function isDayFullyBlocked(blocks: AreaBlock[], area: CommonArea, date: Date): b
   const dateStr = format(date, 'yyyy-MM-dd')
   const dayOpen = new Date(`${dateStr}T${hours.open}:00`).getTime()
   const dayClose = new Date(`${dateStr}T${hours.close}:00`).getTime()
-  // Day is fully blocked only if one or more blocks together cover [open, close] entirely.
-  // Simple check: a single block that starts <= open AND ends >= close.
   return blocks
     .filter((b) => b.area_id === area.id)
     .some((b) => {
@@ -48,7 +46,6 @@ function generateTimeSlots(openTime: string, closeTime: string, date?: Date): st
   const now = new Date()
   let current = new Date(); current.setHours(openHour, openMin, 0)
   const closeDate = new Date(); closeDate.setHours(closeHour, closeMin, 0)
-  // Earliest selectable slot for today: next 30-min boundary after now
   const earliest = new Date(now.getTime() + 30 * 60_000)
   while (current < closeDate) {
     const slotTime = format(current, 'HH:mm')
@@ -89,7 +86,6 @@ function isSlotBlocked(slot: string, blocks: AreaBlock[], areaId: string, date: 
     .some((b) => {
       const blockStart = new Date(b.start_datetime)
       const blockEnd = new Date(b.end_datetime)
-      // slot overlaps block if slot starts before block ends AND slot ends after block starts
       return slotStart < blockEnd && slotEnd > blockStart
     })
 }
@@ -169,7 +165,6 @@ export default function NewReservationPage() {
   const monthDays = area ? eachDayOfInterval({ start: startOfMonth(currentMonth), end: endOfMonth(currentMonth) }) : []
   const firstDayOfWeek = monthDays.length > 0 ? getDay(monthDays[0]) : 0
 
-  // Item 5: compare only date part — today is always selectable; slots filter future times
   function isDaySelectable(day: Date): boolean {
     if (!area) return false
     const today = new Date(); today.setHours(0, 0, 0, 0)
@@ -177,6 +172,11 @@ export default function NewReservationPage() {
     if (dayStart < today) return false
     if (!isDayOpen(area, day)) return false
     if (isDayFullyBlocked(blocks, area, day)) return false
+    const h = getHours(area, day)
+    if (h && dayStart.getTime() === today.getTime()) {
+      const availableSlots = generateTimeSlots(h.open, h.close, day)
+      if (availableSlots.length === 0) return false
+    }
     return true
   }
 
@@ -264,7 +264,6 @@ export default function NewReservationPage() {
   const allSlots = hours ? generateTimeSlots(hours.open, hours.close, selectedDate ?? undefined) : []
   const reservedSlots = selectedDate && area ? getReservedSlots(reservations, area.id, selectedDate, area.cleanup_time_minutes) : []
 
-  // Shared slot chips JSX
   const slotChips = selectedDate && hours && (
     <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
       <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
@@ -298,14 +297,12 @@ export default function NewReservationPage() {
           </span>
         )}
       </p>
-      <div className="flex overflow-x-auto gap-2 pb-2 -mx-1 px-1">
+      <div className="flex flex-wrap gap-2">
         {allSlots.map((slot) => {
           const blocked = selectedDate ? isSlotBlocked(slot, blocks, area.id, selectedDate) : false
           const occupied = !blocked && area.concurrent_mode === 'EXCLUSIVE' && isSlotOccupied(slot, reservedSlots)
           const occupancy = slotOccupancies[slot] || 0
           const isFull = !blocked && area.concurrent_mode === 'SHARED_CAPPED' && occupancy >= area.capacity
-          // When picking end time: a candidate slot is invalid if the range [startTime, slot]
-          // would cross any blocked or occupied slot in between.
           const isInvalidEnd = !endTime && startTime && slot > startTime && selectedDate
             ? allSlots.some((s) => s > startTime && s <= slot && isSlotBlocked(s, blocks, area.id, selectedDate))
             : false
@@ -328,7 +325,7 @@ export default function NewReservationPage() {
               }}
               disabled={!canSelect}
               title={blocked || isInvalidEnd ? 'Bloqueado por mantenimiento' : occupied ? 'Ocupado' : isFull ? 'Sin cupo' : slot}
-              className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
+              className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
                 blocked || isInvalidEnd ? 'bg-amber-50 text-amber-400 cursor-not-allowed'
                 : occupied || isFull ? 'bg-red-50 text-red-400 cursor-not-allowed'
                 : isStart || isEnd ? 'bg-blue-600 text-white'
@@ -344,7 +341,6 @@ export default function NewReservationPage() {
     </div>
   )
 
-  // Form section — visible when start + end selected
   const formSection = selectedDate && startTime && endTime && (
     <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-4">
       {area.concurrent_mode !== 'EXCLUSIVE' && (
@@ -382,7 +378,6 @@ export default function NewReservationPage() {
   )
 
   return (
-    // Item 3: mx-auto to center; Item 2: max-w-4xl for 2-col desktop
     <div className="max-w-4xl mx-auto space-y-5">
       {/* Header */}
       <div className="flex items-center gap-3">
@@ -399,7 +394,6 @@ export default function NewReservationPage() {
         </div>
       </div>
 
-      {/* Item 2: 2-column layout on desktop */}
       <div className="grid md:grid-cols-2 gap-5 items-start">
         {/* Left column: date picker */}
         <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">

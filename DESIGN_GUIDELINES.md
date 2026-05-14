@@ -248,7 +248,9 @@ Cuando un formulario requiere un dato que debe existir en otro módulo:
 
 ## 11. Selector de Franja Horaria (Reservas)
 
-Los slots se muestran como chips horizontales con scroll. Interacción en dos toques: primero inicio, luego fin.
+Los slots se muestran como chips en **`flex flex-wrap`** — se distribuyen en filas que se ajustan al ancho disponible. Interacción en dos toques: primero inicio, luego fin.
+
+> **No usar `overflow-x-auto` con chips `shrink-0`** en contenedores hijos de un `grid`. Los hijos de `grid` tienen `min-width: auto` por defecto, lo que impide que el contenedor sea comprimido y causa desbordamiento del viewport. Si se requiere scroll horizontal en algún sub-contenedor, añadir `min-w-0` en la columna del grid y en el card contenedor.
 
 ### Estados visuales de cada chip
 

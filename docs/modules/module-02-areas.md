@@ -106,16 +106,18 @@ El conflicto de horarios **incluye** el tiempo de limpieza.
 ### Flujo: Crear una Reserva (Propietario)
 
 ```
-1. Navega a /app/reservations/new
-2. Selecciona zona (dropdown)
-3. Selecciona fecha en calendario
-   - Días pasados, cerrados, o bloqueados aparecen deshabilitados
-   - Al click, se abre panel derecho
-4. Panel derecho muestra:
-   - Lista de slots de 30 min
-   - Slots disponibles en verde
-   - Slots ocupados en rojo (sin info de quién)
-   - Usuario selecciona inicio → fin (rango resaltado)
+1. Navega a /app/areas → click "Reservar" en el área deseada
+   → redirige a /app/reservations/new?area=<id>
+2. Selecciona fecha en el calendar picker
+   - Días pasados, cerrados o bloqueados: deshabilitados
+   - Día de hoy: deshabilitado si no quedan slots futuros (horario ya cerrado)
+   - Al seleccionar, se carga el panel de horarios
+3. Panel de horarios muestra chips en flex-wrap (filas adaptativas):
+   - Chips disponibles en gris claro
+   - Chips bloqueados por mantenimiento en ámbar
+   - Chips ocupados / sin cupo en rojo
+   - Usuario toca inicio → toca fin (rango resaltado en azul)
+4. Si el área requiere asistentes o campos personalizados, aparece el formulario
 5. Confirma solicitud
    - Si deposit_required = 0 → APPROVED (inmediato)
    - Si deposit_required > 0 → PENDING_DEPOSIT (pagar después)

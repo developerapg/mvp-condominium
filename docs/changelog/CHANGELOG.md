@@ -8,6 +8,20 @@ Tipos: `ADDED` · `CHANGED` · `FIXED` · `REMOVED` · `DECISION`
 
 ---
 
+## [Sprint 9-10] 2026-05-14 — Fixes UX: Nueva Reserva (móvil)
+
+### Módulo 2 · Zonas Comunes
+- **[FIXED]** Chips de horario en `flex flex-wrap` en lugar de `flex overflow-x-auto`. Eliminado el desbordamiento horizontal que expandía el viewport en móvil y rompía el calendar picker.  
+  _Motivo: los hijos de `grid` con `min-width: auto` impiden que `overflow-x-auto` funcione; `flex-wrap` resuelve el problema sin necesidad de `min-w-0` en cascada._  
+  → [DESIGN_GUIDELINES.md §11](../../DESIGN_GUIDELINES.md#11-selector-de-franja-horaria-reservas)
+- **[FIXED]** Regla R-02: el día de hoy se deshabilita en el calendario si el horario operativo del área ya cerró (no quedan slots ≥ `ahora + 30 min`). Antes era siempre seleccionable y mostraba el panel vacío.  
+  _Motivo: evitar que el usuario seleccione un día sin horarios disponibles._  
+  → [BUSINESS_RULES.md §R-02](../../BUSINESS_RULES.md#módulo-4--reservas)
+- **[CHANGED]** Flujo de acceso a nueva reserva: el usuario llega desde "Áreas disponibles" → botón "Reservar" → `/app/reservations/new?area=<id>`. La ruta sin `?area` redirige a `/app/areas`.  
+  → [module-02-areas.md §Flujo Crear Reserva](../modules/module-02-areas.md#flujo-crear-una-reserva-propietario)
+
+---
+
 ## [Sprint 9-10] 2026-05-13 — Migración a Supabase (Phase 1.5)
 
 ### Arquitectura / Infraestructura
