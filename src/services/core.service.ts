@@ -56,6 +56,15 @@ export async function getOwnerships(): Promise<Ownership[]> {
   return data as Ownership[]
 }
 
+export async function getOwnershipsByUser(userId: string): Promise<Ownership[]> {
+  const { data, error } = await supabase
+    .from('ownerships')
+    .select('*')
+    .eq('user_id', userId)
+  if (error) throw mapSupabaseError(error)
+  return data as Ownership[]
+}
+
 export async function activateUser(
   userId: string,
   assignments: { unitId: string; relationshipType: Ownership['relationship_type'] }[],

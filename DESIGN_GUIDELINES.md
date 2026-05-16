@@ -276,7 +276,35 @@ Los slots se muestran como chips en **`flex flex-wrap`** — se distribuyen en f
 
 ---
 
-## 12. Panel de Administración Inline (Zonas Comunes)
+## 12. Estados de Carga — Skeletons
+
+### Componente reutilizable
+
+`src/components/ui/page-skeleton.tsx` expone variantes `table | cards | detail` para estados de carga en páginas de listado o detalle.
+
+### Skeleton inline para tarjetas de métricas (Dashboard)
+
+Cuando una página muestra tarjetas de contadores con forma propia (número grande, borde izquierdo de color, subtítulo), usar un skeleton inline que replique esa forma:
+
+```tsx
+<div className="bg-white rounded-xl border border-slate-200 border-l-4 border-l-slate-200 p-5 animate-pulse">
+  <div className="flex items-start justify-between mb-3">
+    <div className="h-5 w-5 bg-slate-200 rounded" />   {/* icono */}
+    <div className="h-4 w-4 bg-slate-100 rounded" />   {/* chevron */}
+  </div>
+  <div className="h-3 w-28 bg-slate-100 rounded mb-2" />  {/* label */}
+  <div className="h-8 w-10 bg-slate-200 rounded mb-2" />  {/* valor */}
+  <div className="h-2.5 w-36 bg-slate-100 rounded" />     {/* sub */}
+</div>
+```
+
+**Regla**: si el skeleton reutilizable (`page-skeleton.tsx`) no coincide con la forma exacta de las tarjetas, usar skeleton inline con `animate-pulse`. No adaptar el componente reutilizable a formas muy específicas de una sola página.
+
+**Cantidad de placeholders**: igualar el número real de tarjetas (`isAdmin ? 6 : 3`) para evitar saltos de layout cuando llegan los datos.
+
+---
+
+## 13. Panel de Administración Inline (Zonas Comunes)
 
 Patrón para formularios complejos en contextos de administración donde el usuario necesita mantener visibilidad del listado mientras edita.
 

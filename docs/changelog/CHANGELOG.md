@@ -8,6 +8,36 @@ Tipos: `ADDED` · `CHANGED` · `FIXED` · `REMOVED` · `DECISION`
 
 ---
 
+## [Sprint 11] 2026-05-16 — Dashboard: contadores en tiempo real
+
+### Dashboard · Vista Admin y Owner
+- **[CHANGED]** `dashboard-page.tsx`: los contadores dejan de ser placeholders estáticos (`—`) y pasan a mostrar datos reales obtenidos de Supabase. Fetches paralelos con `Promise.allSettled`; fallos individuales muestran `—` en esa tarjeta sin afectar las demás.  
+  _Motivo: cerrar deuda técnica registrada en Sprint 5-6; los servicios ya estaban implementados pero el dashboard no los consumía._
+- **[ADDED]** `getOwnershipsByUser(userId)` en `core.service.ts`: consulta de ownerships filtrada en base de datos por `user_id`. Evita traer datos de otros propietarios que `getOwnerships()` retornaría sin filtrar.  
+  _Motivo: la vista owner necesita únicamente sus propias unidades; traer todas las ownerships expone datos ajenos innecesariamente._  
+  → [docs/architecture.md §Capa de Servicios](../architecture.md#capa-de-servicios)
+- **[ADDED]** Skeleton inline con `animate-pulse` en el dashboard durante la carga inicial. El número de placeholders coincide con la cantidad real de tarjetas (6 admin / 3 owner) para evitar saltos de layout.  
+  → [DESIGN_GUIDELINES.md §12](../../DESIGN_GUIDELINES.md#12-estados-de-carga--skeletons)
+
+### Derivaciones de contadores (admin)
+| Tarjeta | Derivación |
+|---|---|
+| Torres / Bloques | `buildings.length` / subtítulo `units.length` |
+| Usuarios registrados | `users.length` / subtítulo `users[status=PENDING].length` |
+| Reservas pendientes | `reservations[PENDING_DEPOSIT \| PENDING_APPROVAL].length` |
+| Tickets abiertos | `tickets[!CLOSED && !FORCE_CLOSED].length` |
+| Áreas comunes activas | `areas[ACTIVE].length` / subtítulo `areas[MAINTENANCE].length` |
+| Propietarios pendientes | `users[PENDING && role=OWNER].length` |
+
+### Derivaciones de contadores (owner)
+| Tarjeta | Derivación |
+|---|---|
+| Mis unidades | `myOwnerships[ACTIVE].length` |
+| Mis reservas activas | `reservations[PENDING_DEPOSIT \| PENDING_APPROVAL \| APPROVED].length` |
+| Mis tickets activos | `tickets[!CLOSED && !FORCE_CLOSED].length` |
+
+---
+
 ## [Sprint 9-10] 2026-05-14 — Fix: Loading/Skeleton freeze
 
 ### Arquitectura / Infraestructura

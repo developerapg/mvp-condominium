@@ -53,7 +53,7 @@ La separación de capas garantiza que los componentes nunca llaman directamente 
 | Módulo | Responsabilidad |
 |---|---|
 | `auth.service.ts` | Login, registro, logout, restauración de sesión |
-| `core.service.ts` | Buildings, units, users, ownerships, activación de usuarios |
+| `core.service.ts` | Buildings, units, users, ownerships, activación de usuarios; `getOwnershipsByUser(userId)` para ownerships filtradas por propietario |
 | `reservations.service.ts` | Áreas comunes, reservaciones, bloqueos, validación de 11 restricciones |
 | `pqr.service.ts` | Tickets PQR, mensajes, transiciones de estado, encuestas CSAT |
 
